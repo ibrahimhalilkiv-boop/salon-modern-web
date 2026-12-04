@@ -10,6 +10,7 @@
   var authState = AUTH.INITIALIZING;
   var authRequest = 0;
   var retryTimer = null;
+  var connectionRetryCount = 0;
   var updateRequested = false;
   var updateReloading = false;
   var startupPromise = null;
@@ -84,6 +85,17 @@
       /network|fetch|timeout|timed out|connection|abort|offline|failed to fetch/.test(message);
   }
 
+  function isPostgrestClockSkew(error) {
+    return String(error && error.code || '').toUpperCase() === 'PGRST303' ||
+      /jwt issued at future/i.test(String(error && error.message || ''));
+  }
+
+  function scheduleConnectionRetry() {
+    clearTimeout(retryTimer);
+    var delay = Math.min(120000, 15000 * Math.pow(2, Math.min(connectionRetryCount++, 3)));
+    retryTimer = setTimeout(function () { window.startRemoteApp(); }, delay);
+  }
+
   function isInvalidSession(error) {
     var status = Number(error && (error.status || error.statusCode));
     var message = String(error && error.message || '').toLowerCase();
@@ -140,12 +152,17 @@
 
   function showConnectionProblem(error) {
     setState(AUTH.TEMPORARY_NETWORK_ERROR);
+    scheduleConnectionRetry();
+    var clockSkew = isPostgrestClockSkew(error);
+    var explanation = clockSkew
+      ? 'Sunucu oturumu geçici olarak reddediyor (PGRST303). Oturumunuz korunuyor; bağlantı otomatik yeniden denenecek.'
+      : 'Oturumunuz silinmedi. Bağlantı kurulunca otomatik yeniden denenecek.';
     if (typeof currentUser !== 'undefined' && currentUser) {
       // Never expose the retired startup dashboard after a partial data load.
       if (typeof window.salonPhase2RenderHome === 'function') window.salonPhase2RenderHome();
       document.getElementById('auth')?.classList.add('hidden');
       document.getElementById('app')?.classList.remove('hidden');
-      window.showAppToast?.('Bağlantı bekleniyor', 'Oturumunuz korunuyor. İnternet gelince yeniden denenecek.');
+      window.showAppToast?.(clockSkew ? 'Sunucu oturumu doğrulayamıyor' : 'Bağlantı bekleniyor', explanation);
       return;
     }
     var auth = document.getElementById('auth');
@@ -157,15 +174,21 @@
       box = document.createElement('div');
       box.id = 'pwaConnectionState';
       box.style.cssText = 'max-width:440px;margin:24px auto;padding:20px;border:1px solid #ddd7ca;border-radius:18px;background:#fff;text-align:center';
-      box.innerHTML = '<strong>Bağlantı bekleniyor</strong><p style="margin:10px 0">Oturumunuz silinmedi. İnternet bağlantısı gelince otomatik yeniden denenecek.</p><button type="button" id="pwaAuthRetry">Tekrar dene</button>';
+      box.innerHTML = '<strong>Bağlantı bekleniyor</strong><p style="margin:10px 0"></p><button type="button" id="pwaAuthRetry">Tekrar dene</button>';
       auth.appendChild(box);
       box.querySelector('#pwaAuthRetry').addEventListener('click', function () { window.startRemoteApp(); });
+    }
+    if (box) {
+      box.querySelector('strong').textContent = clockSkew ? 'Sunucu oturumu doğrulayamıyor' : 'Bağlantı bekleniyor';
+      box.querySelector('p').textContent = explanation;
     }
     if (box) box.hidden = false;
     console.warn('[PWA auth] temporary error; session preserved', error && error.message);
   }
 
   function hideConnectionProblem() {
+    clearTimeout(retryTimer);
+    connectionRetryCount = 0;
     var box = document.getElementById('pwaConnectionState');
     if (box) box.hidden = true;
   }

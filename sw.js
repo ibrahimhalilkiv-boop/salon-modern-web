@@ -1,4 +1,4 @@
-const CACHE_NAME = 'salon-modern-shell-pwa-v212';
+const CACHE_NAME = 'salon-modern-shell-pwa-v213';
 const PUSH_RECEIPT_CACHE = 'salon-modern-push-receipts-v1';
 const shownNotifications = new Set();
 let notificationDisplayQueue = Promise.resolve();
@@ -35,7 +35,7 @@ const APP_SHELL = [
   './appointment-management-2.3.26.js?v=200',
   './salon-web-push.js?v=180',
   './salon-menu-order.js?v=153',
-  './pwa-stability-2.3.20.js?v=106',
+  './pwa-stability-2.3.20.js?v=107',
   './pwa-recovery-2.3.21.js?v=81',
   './pwa-device-session-2.3.22.js?v=96',
   './pwa-back-navigation-2.3.23.js',
@@ -49,7 +49,7 @@ const APP_SHELL = [
   ,'./appointment-whatsapp-status.js?v=199',
   './salon-calendar-status.js?v=143',
   './salon-calendar-smart.js?v=12',
-  './salon-calendar-smart.css?v=6'
+  './salon-calendar-smart.css?v=8'
   ,'./booking-schedule-admin-2.4.1.js?v=98'
   ,'./booking-schedule-controls-2.4.3.js?v=103'
   ,'./randevu/'
