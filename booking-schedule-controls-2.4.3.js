@@ -5,6 +5,9 @@ function isManager(){return typeof currentUser!=='undefined'&&currentUser&&curre
 function toast(title,body){if(typeof showAppToast==='function')showAppToast(title,body)}
 function fitCalendar(){
   var grid=document.querySelector('#calendarContent .duration-hour-grid');if(!grid)return;
+  // The working-hours renderer owns the visible rows for both roles. Its
+  // collapsed hours must not be expanded again by this legacy viewport fit.
+  if(grid.dataset.workingHours==='1')return;
   var slots=Math.max(1,parseInt(grid.querySelector(':scope > .duration-end')?.style.gridRow,10)-2);
   grid.style.setProperty('grid-template-rows','auto repeat('+slots+',minmax(0,1fr)) 0px','important');
   var endLabel=grid.querySelector(':scope > .duration-end');if(endLabel){endLabel.textContent='';endLabel.setAttribute('aria-label','Takvim sonu')}

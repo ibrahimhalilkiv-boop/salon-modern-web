@@ -4,6 +4,8 @@ const {chromium}=require(path.join(process.argv[2],'playwright'));
 const code=fs.readFileSync('booking-schedule-controls-2.4.3.js','utf8');
 const fit=code.slice(code.indexOf('function fitCalendar(){'),code.indexOf('function removeAdminFromStaff(){'));
 const watch=code.match(/function watchCalendarLayout\([^\n]+/)[0];
+const hours=fs.readFileSync('salon-calendar-working-hours-2.4.9.js','utf8');
+const applyHours=hours.slice(hours.indexOf('function apply(){'),hours.indexOf('function refresh(){'));
 
 (async()=>{const browser=await chromium.launch({channel:'chrome',headless:true});try{
  for(const [width,height,staffCount] of [[430,850,4],[393,780,1],[360,640,4],[800,430,1],[1366,900,4]]){
@@ -24,6 +26,15 @@ const watch=code.match(/function watchCalendarLayout\([^\n]+/)[0];
   await page.evaluate(()=>fitCalendar());
   const rotated=await page.locator('.duration-hour-grid').boundingBox();
   assert(rotated.y+rotated.height>=width-8&&rotated.y+rotated.height<=width,'Rotation refits the day grid');
+  if(staffCount===1){
+   await page.evaluate(()=>{const cells=Array.from({length:64},(_,i)=>{const minute=480+i*15,time=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');return '<div class="duration-cell" data-calendar-time="'+time+'" style="grid-column:2;grid-row:'+(i+2)+'"></div>'}).join('');document.getElementById('calendarContent').innerHTML='<div class="duration-hour-grid" style="grid-template-rows:auto repeat(64,24px) 20px"><div class="team-head">Saat</div><div class="team-head">Talip</div>'+cells+'<div class="duration-end" style="grid-row:66">24.00</div></div>'});
+   await page.addScriptTag({content:'var FIRST=480,teamCalendarMode="day";function actor(){return {role:"personel"}}function selectedDate(){return "2000-01-01"}function rangeFor(){return {start:540,end:1140}}function minute(value){var parts=String(value).match(/^(\\d{1,2})[:.](\\d{2})/);return parts?Number(parts[1])*60+Number(parts[2]):NaN}function formatMinute(value){return String(Math.floor(value/60)).padStart(2,"0")+"."+String(value%60).padStart(2,"0")}' + applyHours});
+   await page.evaluate(()=>apply());
+   await page.waitForTimeout(50); // The legacy MutationObserver runs after the working-hours fit.
+   const aligned=await page.evaluate(()=>{const grid=document.querySelector('.duration-hour-grid'),visible=Array.from(grid.querySelectorAll('[data-calendar-time]')).filter(node=>node.style.display!=='none'),last=visible[visible.length-1];return {grid:grid.getBoundingClientRect().toJSON(),last:last.getBoundingClientRect().toJSON(),rows:grid.style.gridTemplateRows}});
+   assert.match(aligned.rows,/repeat\(40,\s*minmax\(0px,\s*1fr\)\)/,'Working-hour rows survive the legacy repaint');
+   assert(Math.abs(aligned.last.bottom-(aligned.grid.bottom-20))<3,'Employee working hours fill the viewport through the last visible slot');
+  }
   await page.evaluate(()=>{document.getElementById('calendarContent').innerHTML='<div class="team-month-grid">Ay görünümü</div><div class="calendar-hint">Ay bilgisi</div>';fitCalendar()});
   assert.equal(await page.locator('.team-month-grid').textContent(),'Ay görünümü','Month view remains unchanged');
   await page.close();

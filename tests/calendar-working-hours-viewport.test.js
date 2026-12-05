@@ -3,13 +3,16 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 
 const source=fs.readFileSync('salon-calendar-working-hours-2.4.9.js','utf8');
+const legacySource=fs.readFileSync('booking-schedule-controls-2.4.3.js','utf8');
+const legacyFit=legacySource.slice(legacySource.indexOf('function fitCalendar(){'),legacySource.indexOf('function removeAdminFromStaff(){'));
 new Function(source); // Syntax check before exercising the calendar.
+new Function(legacyFit);
 
 function fixture(role='personel'){
   let date='2026-11-07',viewportHeight=980,gridTop=270;
   let appointments=[],renders=0;
   const requests=[],listeners={};
-  const endLabel={textContent:'24.00',setAttribute(){}};
+  const endLabel={textContent:'24.00',style:{gridRow:'66'},setAttribute(){}};
   const heading={getBoundingClientRect(){return {height:36}}};
   const style={values:{},setProperty(name,value){this.values[name]=value}};
   const grid={
@@ -17,7 +20,7 @@ function fixture(role='personel'){
     getBoundingClientRect(){return {top:gridTop}},
     querySelector(selector){
       if(selector===':scope > .team-head')return heading;
-      if(selector==='.duration-end')return endLabel;
+      if(selector==='.duration-end'||selector===':scope > .duration-end')return endLabel;
       return null;
     },
     querySelectorAll(){return []},
@@ -25,7 +28,7 @@ function fixture(role='personel'){
   };
   const document={
     head:{appendChild(){}},
-    querySelector(){return grid},
+    querySelector(selector){return selector==='#calendarContent .duration-hour-grid'?grid:null},
     createElement(){return {style:{},setAttribute(){}}},
     addEventListener(){}
   };
@@ -62,6 +65,7 @@ function fixture(role='personel'){
     Intl,Date,console
   };
   vm.runInNewContext(source,sandbox);
+  const runLegacyFit=new Function('document','window',legacyFit+'return fitCalendar;')(document,window);
   async function render(){
     window.renderCalendar();
     await new Promise(resolve=>setImmediate(resolve));
@@ -70,7 +74,9 @@ function fixture(role='personel'){
       end:endLabel.textContent,density:grid.dataset.density};
   }
   return {
-    render,requests,
+    render,requests,runLegacyFit,
+    get rows(){return style.values['grid-template-rows']},
+    clearWorkingHours(){delete grid.dataset.workingHours},
     get renders(){return renders},
     setDate(next){date=next},
     setAppointments(next){appointments=next},
@@ -90,6 +96,12 @@ function fixture(role='personel'){
   assert.match(normal.rows,/repeat\(44,minmax\(0,1fr\)\)/,'Eleven working hours stretch to the viewport');
   assert.equal(normal.end,'20.00');
   assert(!normal.rows.includes('19px'),'Do not cap individual calendar rows');
+  employee.runLegacyFit();
+  assert.equal(employee.rows,normal.rows,'Late legacy viewport repaint must preserve employee working-hour rows');
+  employee.clearWorkingHours();
+  employee.runLegacyFit();
+  assert.match(employee.rows,/repeat\(64,minmax\(0,1fr\)\)/,'Legacy fit still handles calendars without working-hour layout');
+  assert.equal((await employee.render()).rows,normal.rows,'Working-hour layout restores rows when it loads after the legacy fit');
 
   employee.setDate('2026-11-08');
   const holiday=await employee.render();
@@ -112,6 +124,8 @@ function fixture(role='personel'){
   const managerNormal=await manager.render();
   assert.equal(managerNormal.rows,normal.rows,'Manager and employee use the same working-hour layout');
   assert.equal(managerNormal.height,normal.height);
+  manager.runLegacyFit();
+  assert.equal(manager.rows,managerNormal.rows,'Late legacy viewport repaint must preserve manager working-hour rows');
 
   console.log('PASS employee/manager full-height calendars, future overrides, rotation and after-hours appointments');
 })().catch(error=>{console.error(error);process.exitCode=1});
