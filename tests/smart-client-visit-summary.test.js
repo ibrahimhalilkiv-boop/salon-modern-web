@@ -46,7 +46,8 @@ const visit = (id, count, last, average) => ({
   assert.equal(ctx.smartAnalysisForClient(clients[2]).status, 'risk', 'Same names remain separate by client ID');
   assert.equal(ctx.smartAnalysisForClient(clients[3]).status, 'risk', 'Truly overdue client stays flagged');
   assert.equal(ctx.smartActionableAnalyses(false).some(item => item.client.id === 'kenan'), false);
-  ctx.appts = [{ clientId: 'same-2', date: '2026-11-20', time: '10:00', scheduledAt: '2026-11-20T07:00:00Z', status: 'confirmed' }];
+  const futureAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  ctx.appts = [{ clientId: 'same-2', date: futureAt.toISOString().slice(0, 10), time: '10:00', scheduledAt: futureAt.toISOString(), status: 'confirmed' }];
   assert.equal(ctx.smartAnalysisForClient(clients[2]).status, 'risk', 'Prediction remains visible');
   assert.equal(ctx.smartActionableAnalyses(false).some(item => item.client.id === 'same-2'), false, 'Future booking suppresses follow-up action');
   ctx.appts = [
