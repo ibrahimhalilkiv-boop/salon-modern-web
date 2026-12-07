@@ -95,7 +95,8 @@ function apply(){
   if(before)rows.push('repeat('+before+',0px)');
   rows.push('repeat('+slots+',minmax(0,1fr))');
   if(after)rows.push('repeat('+after+',0px)');
-  rows.push('20px');
+  // Closing is a boundary label, not an extra time slot.
+  rows.push('0px');
   grid.dataset.workingHours='1';
   grid.style.setProperty('grid-template-rows',rows.join(' '),'important');
   grid.style.setProperty('height',available+'px','important');
@@ -103,7 +104,7 @@ function apply(){
   grid.style.setProperty('max-height','none','important');
   var heading=grid.querySelector(':scope > .team-head');
   var headingHeight=heading&&heading.getBoundingClientRect?heading.getBoundingClientRect().height:35;
-  var rowHeight=Math.max(0,(available-headingHeight-20)/slots);
+  var rowHeight=Math.max(0,(available-headingHeight)/slots);
   grid.dataset.density=rowHeight<13?'tight':'normal';
   grid.querySelectorAll('.duration-time:not(.duration-end)').forEach(function(node){
     var value=minute(node.textContent.replace('.',':'));
@@ -150,8 +151,8 @@ function refresh(){
 }
 var style=document.createElement('style');
 style.textContent='#calendar .team-calendar.duration-hour-grid.single[data-working-hours="1"]{min-width:0!important;width:100%!important}'+
-  '#calendar .team-calendar.duration-hour-grid[data-working-hours="1"]>.duration-end,'+
-  '#calendar .team-calendar.duration-hour-grid[data-working-hours="1"]>.duration-end-cell{min-height:20px!important;height:20px!important}';
+  '#calendar .team-calendar.duration-hour-grid[data-working-hours="1"]>.duration-end-cell{min-height:0!important;height:0!important;padding:0!important;overflow:visible!important}'+
+  '#calendar .team-calendar.duration-hour-grid[data-working-hours="1"]>.duration-end{min-height:0!important;height:0!important;padding:0!important;overflow:visible!important;transform:translateY(-14px)}';
 document.head.appendChild(style);
 var previousRender=window.renderCalendar;
 if(typeof previousRender==='function')window.renderCalendar=function(){

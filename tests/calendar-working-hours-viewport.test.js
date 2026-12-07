@@ -138,12 +138,12 @@ function fixture(role='personel'){
   assert.equal(manager.rows,managerNormal.rows,'Late legacy viewport repaint must preserve manager working-hour rows');
   manager.setNativeRange('09:00',44);
   const managedDay=await manager.render();
-  assert.equal(managedDay.rows,'auto repeat(44,minmax(0,1fr)) 20px','Manager grid starts at opening; morning rows must not collapse');
+  assert.equal(managedDay.rows,'auto repeat(44,minmax(0,1fr)) 0px','Closing boundary must not add a shorter hour row');
   assert.equal(managedDay.end,'20.00','Manager grid ends at configured closing');
   manager.setDate('2026-11-08');
   manager.setNativeRange('08:30',58);
   const managedOverride=await manager.render();
-  assert.equal(managedOverride.rows,'auto repeat(58,minmax(0,1fr)) 20px','Future override fills the viewport without cropping its first rows');
+  assert.equal(managedOverride.rows,'auto repeat(58,minmax(0,1fr)) 0px','Future override fills the viewport without an extra end row');
   assert.equal(managedOverride.end,'23.00');
 
   console.log('PASS employee/manager full-height calendars, future overrides, rotation and after-hours appointments');
