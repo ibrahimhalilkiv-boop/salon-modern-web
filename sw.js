@@ -1,4 +1,4 @@
-const CACHE_NAME = 'salon-modern-shell-pwa-v220';
+const CACHE_NAME = 'salon-modern-shell-pwa-v221';
 const PUSH_RECEIPT_CACHE = 'salon-modern-push-receipts-v1';
 const shownNotifications = new Set();
 let notificationDisplayQueue = Promise.resolve();
@@ -17,33 +17,31 @@ const APP_SHELL = [
   './brand-logo-horizontal-light.svg',
   './brand-logo-horizontal-dark.svg',
   './landing-modern.css?v=1',
-  './pwa-modern-shell.css?v=3',
+  './pwa-modern-shell.css?v=4',
   './pwa-modern-shell.js?v=3',
   './randevu/booking-modern.css?v=1',
   './supabase-2.49.1.js',
   './salon-appointment-data.js?v=153',
   './whatsapp-messages-2.4.5.js?v=203',
   './manual-whatsapp-thank-you-2.4.6.js?v=124',
-  './smart-customer-analysis-1.7.0.js?v=205',
+  './smart-customer-analysis-1.7.0.js?v=206',
   './customer-online-blacklist-2.4.8.js?v=3',
   './salon-return-daily.js?v=204',
   './salon-phase2-1.8.0.js?v=184',
-  './salon-modern-ai.js?v=143',
-  './salon-modern-ai.css?v=143',
   './salon-finance-2.3.0.js?v=106',
-  './appointment-list-management-2.4.4.js?v=181',
+  './appointment-list-management-2.4.4.js?v=182',
   './appointment-list-management.css?v=1',
   './appointment-no-show-2.4.7.js?v=2',
   './salon-ui-2.3.12.js',
   './salon-performance-2.3.14.js?v=181',
   './staff-performance-20261031.js?v=4',
   './salon-holiday-hours-20261101.js?v=1',
-  './salon-calendar-working-hours-2.4.9.js?v=5',
+  './salon-calendar-working-hours-2.4.9.js?v=6',
   './salon-debt-visibility-2.3.15.js',
   './salon-ui-fixes-2.3.16.js?v=152',
   './appointment-management-2.3.26.js?v=200',
-  './salon-web-push.js?v=180',
-  './salon-menu-order.js?v=153',
+  './salon-web-push.js?v=181',
+  './salon-menu-order.js?v=154',
   './pwa-stability-2.3.20.js?v=109',
   './pwa-recovery-2.3.21.js?v=81',
   './pwa-device-session-2.3.22.js?v=96',
@@ -54,13 +52,13 @@ const APP_SHELL = [
   './appointment-debt-warning-2.3.28.js',
   './debt-account-groups-2.3.29.js'
   ,'./appointment-form-actions-2.3.30.js?v=200'
-  ,'./booking-requests-admin-2.4.0.js?v=202'
+  ,'./booking-requests-admin-2.4.0.js?v=203'
   ,'./appointment-whatsapp-status.js?v=199',
   './salon-calendar-status.js?v=143',
   './salon-calendar-smart.js?v=12',
   './salon-calendar-smart.css?v=8'
-  ,'./booking-schedule-admin-2.4.1.js?v=99'
-  ,'./booking-schedule-controls-2.4.3.js?v=105'
+  ,'./booking-schedule-admin-2.4.1.js?v=100'
+  ,'./booking-schedule-controls-2.4.3.js?v=106'
   ,'./randevu/'
   ,'./randevu/booking.css?v=4'
   ,'./randevu/booking.js?v=183'
@@ -112,6 +110,7 @@ async function writeReceipt(data, record) {
 }
 
 function displayOnce(data, source) {
+  if (data?.kind === 'mori_alert' || data?.type === 'mori_alert') return Promise.resolve();
   const task = notificationDisplayQueue.catch(() => {}).then(async () => {
     const record = await readReceipt(data.notificationId) || {};
     record.lastReceivedAt = new Date().toISOString();
@@ -155,6 +154,7 @@ self.addEventListener('push', event => {
   try { data = event.data ? event.data.json() : {}; }
   catch (_) { try { data = { body: event.data ? event.data.text() : '' }; } catch (_) { data = {}; } }
   if (!data || typeof data !== 'object' || Array.isArray(data)) data = {};
+  if (data.kind === 'mori_alert' || data.type === 'mori_alert') return;
   event.waitUntil(data.notificationId ? displayOnce(data, 'push') : displayNotification(data));
 });
 
@@ -182,8 +182,9 @@ async function displayNotification(data) {
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const data = event.notification.data || {};
+  if (data.kind === 'mori_alert' || data.type === 'mori_alert') return;
   const targetUrl = new URL('./salon-modern.html', self.registration.scope);
-  for (const [key, value] of Object.entries({date:data.appointmentDate,appointment:data.appointmentId||data.appointment_id,kind:data.kind||data.type,notification:data.notificationId,event:data.moriEventId})) {
+  for (const [key, value] of Object.entries({date:data.appointmentDate,appointment:data.appointmentId||data.appointment_id,kind:data.kind||data.type,notification:data.notificationId})) {
     if (value) targetUrl.searchParams.set(key, String(value));
   }
   const target = targetUrl.href;

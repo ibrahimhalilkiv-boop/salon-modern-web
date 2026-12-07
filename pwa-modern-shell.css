@@ -59,10 +59,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #calendar .content{padding-top:0!important}
 #calendar .calendar-date-nav{margin:0 0 3px!important}
 #calendar .team-calendar.duration-hour-grid{min-width:0!important}
+#calendar .team-calendar.duration-hour-grid>.duration-event[data-appointment-id] strong{font-size:9px!important;line-height:1.05!important}
 #calendar .team-calendar.duration-hour-grid[data-density="tight"]>.duration-event[data-appointment-id]{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:0 2px;padding:0 2px!important}
-#calendar .team-calendar.duration-hour-grid[data-density="tight"]>.duration-event[data-appointment-id] strong{grid-column:1/-1;grid-row:1;display:block!important;font-size:8px!important;line-height:1!important;min-width:0;overflow:hidden}
+#calendar .team-calendar.duration-hour-grid[data-density="tight"]>.duration-event[data-appointment-id] strong{grid-column:1/-1;grid-row:1;display:block!important;font-size:9px!important;line-height:1!important;min-width:0;overflow:hidden}
 #calendar .team-calendar.duration-hour-grid[data-density="tight"]>.duration-event[data-appointment-id] small{grid-column:1;grid-row:2;display:block!important;font-size:7px!important;line-height:1!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap!important}
 #calendar .team-calendar.duration-hour-grid[data-density="tight"]>.duration-event[data-appointment-id] .calendar-price{grid-column:2;grid-row:2;display:block!important;font-size:7px!important;line-height:1!important;white-space:nowrap}
+#bookingHoursPanel{padding:15px;border:1px solid var(--line);border-radius:16px;background:#fff;margin-bottom:18px}
+#bookingHoursPanel>.section{margin:0 0 12px}
+#bookingHoursPanel h3{font-size:15px;margin:12px 0 9px}
+#bookingHoursPanel .booking-global-card,#bookingHoursPanel .booking-schedule-card{padding:0;border:0;border-radius:0;background:transparent;margin:0}
+#bookingHoursPanel #bookingScheduleAdmin{border-top:1px solid var(--line);margin-top:17px;padding-top:5px}
 body.salon-shell-active #drawerLayer.open{z-index:40}
 body.salon-shell-active #drawerLayer .drawer{background:#1e1e1d;color:#f7f3ea}
 body.salon-shell-active #drawerLayer .drawer-brand{display:flex;align-items:center;min-height:44px}

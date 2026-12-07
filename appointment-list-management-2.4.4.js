@@ -20,9 +20,8 @@
       document.getElementById('managedRefresh').onclick=load;
     }
     document.getElementById('managedOnlineRequests').hidden=!isManager();
-    var drawer=document.querySelector('#drawerLayer .drawer');
     document.getElementById('drawerBookingRequests')?.remove();
-    if(drawer){var button=document.getElementById('drawerManagedAppointments');if(!button){button=document.createElement('button');button.id='drawerManagedAppointments';button.className='menu-item';button.textContent='▤  Randevu Yönetimi';button.onclick=function(){window.drawerPage('managedAppointments')}}var admin=drawer.querySelector("[onclick=\"drawerPage('admin')\"]");drawer.insertBefore(button,admin||drawer.querySelector('#drawerLogout')||null)}
+    document.getElementById('drawerManagedAppointments')?.remove();
   }
   async function load(){
     var actor=user(),seq=++requestNumber;if(!actor)return;ensure();var holder=document.getElementById('managedList');holder.innerHTML='<div class="empty">Randevular yükleniyor…</div>';
