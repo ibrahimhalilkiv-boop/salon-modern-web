@@ -430,6 +430,9 @@
         waitingWorker.postMessage({ type: 'SKIP_WAITING' });
     });
     document.body.appendChild(banner);
+    // Apply a ready release on idle screens so an open PWA does not remain on old code.
+    // Keep the button for forms and dialogs that may contain unsaved work.
+    if (!formIsBusy()) banner.querySelector('button').click();
   }
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
