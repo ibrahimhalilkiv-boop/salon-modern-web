@@ -1,4 +1,4 @@
-const CACHE_NAME = 'salon-modern-shell-pwa-v215';
+const CACHE_NAME = 'salon-modern-shell-pwa-v216';
 const PUSH_RECEIPT_CACHE = 'salon-modern-push-receipts-v1';
 const shownNotifications = new Set();
 let notificationDisplayQueue = Promise.resolve();
@@ -17,8 +17,8 @@ const APP_SHELL = [
   './brand-logo-horizontal-light.svg',
   './brand-logo-horizontal-dark.svg',
   './landing-modern.css?v=1',
-  './pwa-modern-shell.css?v=1',
-  './pwa-modern-shell.js?v=1',
+  './pwa-modern-shell.css?v=2',
+  './pwa-modern-shell.js?v=2',
   './randevu/booking-modern.css?v=1',
   './supabase-2.49.1.js',
   './salon-appointment-data.js?v=153',
@@ -38,7 +38,7 @@ const APP_SHELL = [
   './salon-performance-2.3.14.js?v=181',
   './staff-performance-20261031.js?v=4',
   './salon-holiday-hours-20261101.js?v=1',
-  './salon-calendar-working-hours-2.4.9.js?v=2',
+  './salon-calendar-working-hours-2.4.9.js?v=3',
   './salon-debt-visibility-2.3.15.js',
   './salon-ui-fixes-2.3.16.js?v=152',
   './appointment-management-2.3.26.js?v=200',
@@ -54,13 +54,13 @@ const APP_SHELL = [
   './appointment-debt-warning-2.3.28.js',
   './debt-account-groups-2.3.29.js'
   ,'./appointment-form-actions-2.3.30.js?v=200'
-  ,'./booking-requests-admin-2.4.0.js?v=200'
+  ,'./booking-requests-admin-2.4.0.js?v=201'
   ,'./appointment-whatsapp-status.js?v=199',
   './salon-calendar-status.js?v=143',
   './salon-calendar-smart.js?v=12',
   './salon-calendar-smart.css?v=8'
   ,'./booking-schedule-admin-2.4.1.js?v=98'
-  ,'./booking-schedule-controls-2.4.3.js?v=104'
+  ,'./booking-schedule-controls-2.4.3.js?v=105'
   ,'./randevu/'
   ,'./randevu/booking.css?v=4'
   ,'./randevu/booking.js?v=183'

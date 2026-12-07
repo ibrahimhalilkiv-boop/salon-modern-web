@@ -14,7 +14,8 @@
     home: 'Bugün', calendar: 'Takvim', finance: 'Kasa', customers: 'Müşteriler',
     managedAppointments: 'Randevular', appointments: 'Randevular', statistics: 'İstatistikler',
     team: 'Çalışanlar', admin: 'Yönetim', salonAssistant: 'MORİ',
-    recoveryCenter: 'Müşteri takibi', debts: 'Borçlar', messages: 'Mesajlar'
+    recoveryCenter: 'Müşteri takibi', debts: 'Borçlar', messages: 'Mesajlar',
+    employeePerformance: 'Çalışan Performansı', staffPerformance: 'Çalışan Performansı'
   };
 
   function isManager() {
@@ -70,16 +71,18 @@
   var installButton = bar.querySelector('.salon-shell-install');
   var connection = bar.querySelector('.salon-shell-connection');
   var navManager = [
-    ['home', 'Bugün', '▦'], ['calendar', 'Takvim', '▤'],
+    ['employeePerformance', 'Çalışan Performansı', '▥'], ['calendar', 'Takvim', '▤'],
     ['finance', 'Kasa', '₺'], ['customers', 'Müşteriler', '♙']
   ];
   var navStaff = [
-    ['home', 'Bugün', '▦'], ['calendar', 'Takvim', '▤'],
+    ['staffPerformance', 'Çalışan Performansı', '▥'], ['calendar', 'Takvim', '▤'],
     ['salonAssistant', 'MORİ', '✦'], ['admin', 'Hesabım', '♙']
   ];
 
   function navigate(id) {
-    if (typeof window.showPage === 'function') window.showPage(id);
+    if (id === 'staffPerformance' && typeof window.openSalonStaffPerformance === 'function') {
+      window.openSalonStaffPerformance();
+    } else if (typeof window.showPage === 'function') window.showPage(id);
     refresh();
   }
 

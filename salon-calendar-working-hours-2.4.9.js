@@ -69,6 +69,12 @@ function apply(){
   // height per slot. A 9–20 day and an extended holiday day fill alike.
   var viewport=window.visualViewport;
   var viewportBottom=viewport?viewport.offsetTop+viewport.height:window.innerHeight;
+  var bottomNav=document.querySelector('.salon-shell-bottom');
+  if(bottomNav&&bottomNav.getBoundingClientRect){
+    var navBounds=bottomNav.getBoundingClientRect();
+    if(navBounds.height>0&&navBounds.top>grid.getBoundingClientRect().top)
+      viewportBottom=Math.min(viewportBottom,navBounds.top);
+  }
   var gridTop=grid.getBoundingClientRect().top;
   if(!Number.isFinite(viewportBottom)||!Number.isFinite(gridTop))return;
   var available=Math.max(80,Math.floor(viewportBottom-gridTop-5));
@@ -108,6 +114,7 @@ function apply(){
     grid.appendChild(line);
   }
 }
+window.salonFitWorkingHoursCalendar=apply;
 function refresh(){
   if(!actor()||!window.salonDb)return;
   var date=selectedDate(),now=Date.now();

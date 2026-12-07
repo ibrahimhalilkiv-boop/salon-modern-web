@@ -54,6 +54,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .salon-shell-bottom button{min-height:67px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:#8a847a;font-size:10px;font-weight:700}
 .salon-shell-bottom button.is-active{color:#1d1c1a}
 .salon-shell-bottom button .salon-nav-icon{font-size:20px;line-height:1.1}
+.salon-shell-bottom button[data-target="employeePerformance"],.salon-shell-bottom button[data-target="staffPerformance"]{font-size:9px;line-height:1.15;padding:0 2px}
+#calendar .calendar-menu-row{display:none!important}
+#calendar .content{padding-top:0!important}
+#calendar .calendar-date-nav{margin:0 0 3px!important}
 body.salon-shell-active #drawerLayer.open{z-index:40}
 body.salon-shell-active #drawerLayer .drawer{background:#1e1e1d;color:#f7f3ea}
 body.salon-shell-active #drawerLayer .drawer-brand{display:flex;align-items:center;min-height:44px}
@@ -61,7 +65,7 @@ body.salon-shell-active #drawerLayer .drawer-brand img{width:160px;height:auto;m
 body.salon-shell-active #drawerLayer .drawer-close{color:#fff}
 body.salon-shell-active #drawerLayer .menu-item{color:#d1ccc3;border-radius:8px;min-height:44px;text-align:left}
 body.salon-shell-active #drawerLayer .menu-item:hover,body.salon-shell-active #drawerLayer .menu-item.salon-active{background:#333230;color:#fff}
-body.salon-shell-active #drawerLayer .drawer-separator{border-color:#373634}
+body.salon-shell-active #drawerLayer .drawer-separator{display:none!important}
 @media (min-width:900px){
   #app.app{margin-left:228px;width:calc(100% - 228px);padding-bottom:0}
   #app .content{padding:34px clamp(28px,4vw,52px) 80px}

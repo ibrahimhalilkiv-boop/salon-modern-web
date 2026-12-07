@@ -9,7 +9,7 @@ new Function(source); // Syntax check before exercising the calendar.
 new Function(legacyFit);
 
 function fixture(role='personel'){
-  let date='2026-11-07',viewportHeight=980,gridTop=270;
+  let date='2026-11-07',viewportHeight=980,gridTop=270,bottomNavTop=0,bottomNavHeight=0;
   let appointments=[],renders=0;
   const requests=[],listeners={};
   const endLabel={textContent:'24.00',style:{gridRow:'66'},setAttribute(){}};
@@ -28,7 +28,11 @@ function fixture(role='personel'){
   };
   const document={
     head:{appendChild(){}},
-    querySelector(selector){return selector==='#calendarContent .duration-hour-grid'?grid:null},
+    querySelector(selector){
+      if(selector==='#calendarContent .duration-hour-grid')return grid;
+      if(selector==='.salon-shell-bottom')return {getBoundingClientRect(){return {top:bottomNavTop,height:bottomNavHeight}}};
+      return null;
+    },
     createElement(){return {style:{},setAttribute(){}}},
     addEventListener(){}
   };
@@ -80,6 +84,7 @@ function fixture(role='personel'){
     get renders(){return renders},
     setDate(next){date=next},
     setAppointments(next){appointments=next},
+    setBottomNav(top,height){bottomNavTop=top;bottomNavHeight=height},
     resize(nextHeight,nextTop){
       window.visualViewport.height=nextHeight;
       gridTop=nextTop;
@@ -96,11 +101,14 @@ function fixture(role='personel'){
   assert.match(normal.rows,/repeat\(44,minmax\(0,1fr\)\)/,'Eleven working hours stretch to the viewport');
   assert.equal(normal.end,'20.00');
   assert(!normal.rows.includes('19px'),'Do not cap individual calendar rows');
+  employee.setBottomNav(910,70);
+  assert.equal((await employee.render()).height,'635px','Mobile calendar must end above the shortcut bar');
+  employee.setBottomNav(0,0);
   employee.runLegacyFit();
   assert.equal(employee.rows,normal.rows,'Late legacy viewport repaint must preserve employee working-hour rows');
   employee.clearWorkingHours();
   employee.runLegacyFit();
-  assert.match(employee.rows,/repeat\(64,minmax\(0,1fr\)\)/,'Legacy fit still handles calendars without working-hour layout');
+  assert.equal(employee.rows,normal.rows,'Late viewport repaint restores the working-hour layout after a grid replacement');
   assert.equal((await employee.render()).rows,normal.rows,'Working-hour layout restores rows when it loads after the legacy fit');
 
   employee.setDate('2026-11-08');

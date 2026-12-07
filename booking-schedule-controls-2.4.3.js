@@ -5,6 +5,7 @@ function isManager(){return typeof currentUser!=='undefined'&&currentUser&&curre
 function toast(title,body){if(typeof showAppToast==='function')showAppToast(title,body)}
 function fitCalendar(){
   var grid=document.querySelector('#calendarContent .duration-hour-grid');if(!grid)return;
+  if(typeof window.salonFitWorkingHoursCalendar==='function')window.salonFitWorkingHoursCalendar();
   // The working-hours renderer owns the visible rows for both roles. Its
   // collapsed hours must not be expanded again by this legacy viewport fit.
   if(grid.dataset.workingHours==='1')return;
