@@ -1,5 +1,12 @@
 # Salon Modern APK → PWA Envanteri
 
+## 7 Aralık 2026 arayüz geçişi
+
+- Yönetim, giriş ve müşteri randevu ekranları Hybrid SM logosu ve ortak açık renk tasarımla güncellendi. Telefonlarda alt gezinme, bilgisayarda kalıcı sol menü kullanılır.
+- PWA manifesti yeni SM simgelerini gösterir. Desteklenen tarayıcılarda kurulum düğmesi görünür; iPhone ve iPad'de ana ekrana ekleme yönergesi verilir.
+- Uygulama yeniden öne geldiğinde ve bağlantı döndüğünde service worker güncellemesi kontrol edilir. Yeni sürüm mevcut güncelleme düğmesiyle, açık form uyarısı korunarak etkinleştirilir.
+- APK dosyaları ayrı `Salon-Modern-Android-Phase4` arşivindedir; bu web/PWA dağıtımının parçası değildir.
+
 | Dosya | APK/native kodu | İşlev | Kullanım | PWA karşılığı | İşlem |
 |---|---|---|---|---|---|
 | `index.html`, `salon-modern.html` | `SalonAndroid` auth storage | Supabase tokenlerini Android SharedPreferences benzeri köprüde saklama | PWA için gereksiz ve oturum yarışına neden oluyordu | Supabase browser persistence (`persistSession`, `autoRefreshToken`) | **REMOVE** — kaldırıldı |

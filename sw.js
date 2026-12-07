@@ -1,4 +1,4 @@
-const CACHE_NAME = 'salon-modern-shell-pwa-v214';
+const CACHE_NAME = 'salon-modern-shell-pwa-v215';
 const PUSH_RECEIPT_CACHE = 'salon-modern-push-receipts-v1';
 const shownNotifications = new Set();
 let notificationDisplayQueue = Promise.resolve();
@@ -11,6 +11,15 @@ const APP_SHELL = [
   './salon-icon-512.png',
   './salon-launch-v2-192.png',
   './salon-launch-v2-512.png',
+  './brand-app-icon.svg',
+  './brand-app-icon-192.png',
+  './brand-app-icon-512.png',
+  './brand-logo-horizontal-light.svg',
+  './brand-logo-horizontal-dark.svg',
+  './landing-modern.css?v=1',
+  './pwa-modern-shell.css?v=1',
+  './pwa-modern-shell.js?v=1',
+  './randevu/booking-modern.css?v=1',
   './supabase-2.49.1.js',
   './salon-appointment-data.js?v=153',
   './whatsapp-messages-2.4.5.js?v=203',
@@ -60,7 +69,13 @@ const APP_SHELL = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
+  event.waitUntil(caches.open(CACHE_NAME).then(async cache => {
+    await cache.addAll(['./', './salon-modern.html', './manifest.webmanifest']);
+    await Promise.all(APP_SHELL.map(async url => {
+      try { await cache.add(url); }
+      catch (error) { console.warn('[Salon PWA] Optional shell asset unavailable:', url, error); }
+    }));
+  }));
 });
 
 self.addEventListener('message', event => {
@@ -151,7 +166,7 @@ async function displayNotification(data) {
   const tag = typeof data.tag === 'string' && data.tag ? data.tag : 'salon-' + (data.notificationId || Date.now());
     try {
       await self.registration.showNotification(title, {
-        body, icon: './salon-icon-192.png', badge: './salon-icon-192.png', tag, renotify: false, data
+        body, icon: './brand-app-icon-192.png', badge: './brand-app-icon-192.png', tag, renotify: false, data
       });
     } catch (error) {
       console.error('[salon-push] showNotification failed', data.notificationId || '', error);

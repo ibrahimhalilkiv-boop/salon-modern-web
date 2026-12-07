@@ -1,0 +1,33 @@
+:root{color-scheme:light;--ink:#1d1c1a;--muted:#77736d;--dark:#1e1e1d;--panel:#fff;--line:#e7e1d7;--gold:#9c8062;--gold2:#9c8062;--danger:#a3443c}
+body{background:#f5f2eb;color:var(--ink);font-family:Manrope,Arial,sans-serif}
+.booking-shell{width:min(100% - 32px,740px);padding:env(safe-area-inset-top) 0 calc(48px + env(safe-area-inset-bottom))}
+.hero{padding:40px 10px 27px}
+.hero img{width:66px;height:66px;border:0;border-radius:11px;background:#171717}
+.hero .eyebrow{color:#9c8062;font-size:10px;letter-spacing:.16em}
+.hero h1{font-family:Manrope,Arial,sans-serif;font-size:clamp(29px,5vw,44px);font-weight:800;letter-spacing:-.05em}
+.hero>p:last-child{color:var(--muted);font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:none;padding:clamp(19px,4vw,36px)}
+.steps{border-bottom-color:var(--line)}
+.steps span{background:#d9d4cb;color:transparent}
+.steps span.active{background:#9c8062;color:transparent}
+.step h2{color:var(--ink);font-family:Manrope,Arial,sans-serif;letter-spacing:-.04em}
+.choice,.slot{background:#fff;border:1px solid var(--line);border-radius:9px;color:var(--ink)}
+.choice:hover,.slot:hover{border-color:#aa9073;background:#faf8f4}
+.choice.selected,.slot.selected{border-color:#9c8062;background:#f5f2eb;color:var(--ink)}
+.choice small,.step>small,.muted,.loading,.hint{color:var(--muted)}
+.hint{background:#f8f6f1;border:1px solid var(--line);color:#57534e}
+label{color:#57534e}
+input,textarea,select,#phoneManage select,#manage select{background:#fff!important;border:1px solid #ded9d0!important;border-radius:8px;color:var(--ink)!important}
+input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid #9c8062;outline-offset:2px}
+.summary{background:#f8f6f1;border:1px solid var(--line);color:var(--ink)}
+.form-actions button,.button-link{background:#1d1c1a;border:1px solid #1d1c1a;border-radius:9px;color:#fff;box-shadow:none;min-height:44px}
+.form-actions .secondary,#phoneSignOut,#correctPhone,#phoneBack{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.success{background:#f8f6f1;border-color:var(--line);color:var(--ink)}
+.success-mark{background:#e9f0e9;color:#42724c}
+.success h2{color:var(--ink)}
+.error{color:#a3443c}
+footer,footer a{color:#8b6e52}
+#phoneAppointments article{background:#fff!important;border-color:var(--line)!important}
+:root .closed-notice{background:#f7f0e5;border-color:#e8dac6;color:#745c40}
+:root .closed-notice small{color:var(--muted)}
+@media(min-width:900px){.booking-shell{padding-top:24px}.hero{padding-top:46px}}

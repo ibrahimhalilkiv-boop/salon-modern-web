@@ -1,0 +1,87 @@
+:root{--ink:#1d1c1a;--muted:#77736d;--cream:#f5f2eb;--paper:#fff;--line:#e7e1d7;--gold:#9c8062;--dark:#1e1e1d}
+html,body{min-width:320px;background:var(--cream);color:var(--ink)}
+body{font-family:Manrope,Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #9c8062;outline-offset:2px}
+.auth{background:#1e1e1d;color:var(--ink)}
+.auth-brand{display:flex!important;align-items:center;justify-content:center;margin-bottom:20px}
+.auth #salonAuthLogo{display:none!important}
+.auth-brand img{width:min(230px,75vw);height:auto}
+.auth .login-card{background:var(--cream);border:1px solid var(--line);box-shadow:none}
+#app.app{background:var(--cream);max-width:none;width:100%;min-height:100dvh;padding:0 0 calc(80px + env(safe-area-inset-bottom))}
+#app .content{width:100%;max-width:1320px;margin:0 auto;padding:24px 20px 100px}
+#app .page-title,#app .phase2-home-top h1{font-size:clamp(27px,3vw,38px);font-weight:800;letter-spacing:-.05em;color:var(--ink)}
+#app .page .back{color:#8b6e52}
+#app .phase2-home{max-width:1320px;margin:0 auto;padding:26px 20px 100px;background:transparent}
+#app .phase2-home-top{margin-bottom:20px}
+#app .phase2-home-top .menu-button{display:none}
+#app .phase2-home-top small,#app .phase2-card>small,#app .phase2-section-title small{color:#9c8062;letter-spacing:.14em;font-size:10px;font-weight:800}
+#app .phase2-home-top h1{margin:5px 0 0}
+#app .phase2-home-top p{margin:6px 0 0;color:var(--muted);font-size:13px}
+#app .phase2-card,#app .appointment,#app .staff,#app .chart,#app .total{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:none;color:var(--ink)}
+#app .phase2-summary{background:#fff;border-color:var(--line);color:var(--ink)}
+#app .phase2-summary h2{color:var(--ink);font-size:22px;letter-spacing:-.04em}
+#app .phase2-summary .phase2-metrics>div{background:#f8f6f1;border:1px solid var(--line);color:var(--ink)}
+#app .phase2-summary .phase2-metrics strong{font-size:23px}
+#app .phase2-summary .phase2-metrics span{color:var(--muted)}
+#app .phase2-gapline{border-top-color:var(--line)}
+#app .phase2-occupancy{background:#f8f6f1;border:1px solid var(--line)}
+#app .phase2-assistant{background:#292826;color:#fff}
+#app .phase2-assistant h2,#app .phase2-assistant small{color:#fff}
+#app .phase2-assistant .save,#app .phase2-money button,#app .fab,#app .save{background:#1d1c1a;color:#fff;border-radius:9px;box-shadow:none}
+#app .phase2-money{background:#fff;border-color:var(--line)}
+#app .phase2-actions button{background:#fff;border:1px solid var(--line);color:var(--ink);border-radius:9px;min-height:68px}
+#app .phase2-actions button.phase2-calendar-shortcut{background:#292826!important;color:#fff}
+#app .calendar-tabs{background:#eae6df;border-radius:9px;padding:3px}
+#app .calendar-tabs button.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0001}
+#app .team-calendar,#app .calendar-day{background:#fff}
+#app .team-calendar .team-head{background:#faf8f4}
+#app .menu-button,#app .bell{background:transparent;color:var(--ink);border:0;border-radius:9px}
+#app .nav{display:none!important}
+.modal.show,dialog[open]{z-index:50}
+.salon-shell-bar{height:60px;display:flex;align-items:center;gap:12px;padding:0 18px;background:#f8f6f1;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:8}
+.salon-shell-menu{width:42px;height:42px;display:grid;place-items:center;background:none;border:0;color:var(--ink);font-size:21px;border-radius:9px}
+.salon-shell-logo{height:32px;display:flex;align-items:center;gap:8px;margin:auto;white-space:nowrap;font-size:13px;font-weight:800}
+.salon-shell-logo img{width:31px;height:31px;border-radius:5px}
+.salon-shell-title{display:none;font-size:12px;font-weight:800}
+.salon-shell-actions{display:flex;align-items:center;gap:5px}
+.salon-shell-actions button{min-height:38px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:7px 10px;font-size:11px;font-weight:800}
+.salon-shell-actions button[hidden]{display:none!important}
+.salon-shell-connection{width:8px;height:8px;flex:none;border-radius:50%;background:#4d9b69;margin:0 4px}
+.salon-shell-connection.is-offline{background:#bc7657}
+#pwaUpdateBanner{background:#1e1e1d!important;border-radius:12px!important}
+.salon-shell-bottom{position:fixed;bottom:0;left:0;right:0;z-index:8;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.salon-shell-bottom button{min-height:67px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:#8a847a;font-size:10px;font-weight:700}
+.salon-shell-bottom button.is-active{color:#1d1c1a}
+.salon-shell-bottom button .salon-nav-icon{font-size:20px;line-height:1.1}
+body.salon-shell-active #drawerLayer.open{z-index:40}
+body.salon-shell-active #drawerLayer .drawer{background:#1e1e1d;color:#f7f3ea}
+body.salon-shell-active #drawerLayer .drawer-brand{display:flex;align-items:center;min-height:44px}
+body.salon-shell-active #drawerLayer .drawer-brand img{width:160px;height:auto;max-height:44px}
+body.salon-shell-active #drawerLayer .drawer-close{color:#fff}
+body.salon-shell-active #drawerLayer .menu-item{color:#d1ccc3;border-radius:8px;min-height:44px;text-align:left}
+body.salon-shell-active #drawerLayer .menu-item:hover,body.salon-shell-active #drawerLayer .menu-item.salon-active{background:#333230;color:#fff}
+body.salon-shell-active #drawerLayer .drawer-separator{border-color:#373634}
+@media (min-width:900px){
+  #app.app{margin-left:228px;width:calc(100% - 228px);padding-bottom:0}
+  #app .content{padding:34px clamp(28px,4vw,52px) 80px}
+  #app .phase2-home{padding:34px clamp(28px,4vw,52px) 80px}
+  .salon-shell-bar{height:66px;padding:0 38px}
+  .salon-shell-menu,.salon-shell-logo,.salon-shell-bottom{display:none}
+  .salon-shell-title{display:block;margin-right:auto}
+  body.salon-shell-active #drawerLayer{display:block!important;position:fixed;top:0;bottom:0;left:0;right:auto;width:228px;background:none;z-index:11;pointer-events:none}
+  body.salon-shell-active #drawerLayer .drawer{display:flex;flex-direction:column;width:228px;min-height:100dvh;height:100dvh;overflow:auto;padding:22px 14px;pointer-events:auto}
+  body.salon-shell-active #drawerLayer .drawer-close{display:none}
+  #app .phase2-home-top .menu-button,#app #calendar .menu-button{display:none!important}
+  #app .phase2-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #app .phase2-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:520px){
+  #app .phase2-home{padding:20px 16px 96px}
+  #app .content{padding:21px 16px 96px}
+  #app .phase2-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #app .phase2-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #app .phase2-card{padding:17px}
+  #app .page-title{margin-top:5px}
+  .salon-shell-actions button{max-width:70px;line-height:1.1}
+}
