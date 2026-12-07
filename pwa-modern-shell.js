@@ -195,6 +195,7 @@
   window.addEventListener('offline', updateConnection);
   window.addEventListener('focus', checkForUpdate);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) checkForUpdate(); });
+  window.setInterval(checkForUpdate, 15 * 60 * 1000);
   replaceBrand();
   updateInstallButton();
   updateConnection();
