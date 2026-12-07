@@ -9,7 +9,7 @@ new Function(source); // Syntax check before exercising the calendar.
 new Function(legacyFit);
 
 function fixture(role='personel'){
-  let date='2026-11-07',viewportHeight=980,gridTop=270,bottomNavTop=0,bottomNavHeight=0;
+  let date='2026-11-07',viewportHeight=980,gridTop=270,bottomNavTop=0,bottomNavHeight=0,nativeStart='';
   let appointments=[],renders=0;
   const requests=[],listeners={};
   const endLabel={textContent:'24.00',style:{gridRow:'66'},setAttribute(){}};
@@ -21,6 +21,7 @@ function fixture(role='personel'){
     querySelector(selector){
       if(selector===':scope > .team-head')return heading;
       if(selector==='.duration-end'||selector===':scope > .duration-end')return endLabel;
+      if(selector===':scope > .duration-cell[data-calendar-time]')return nativeStart?{dataset:{calendarTime:nativeStart}}:null;
       return null;
     },
     querySelectorAll(){return []},
@@ -85,6 +86,7 @@ function fixture(role='personel'){
     setDate(next){date=next},
     setAppointments(next){appointments=next},
     setBottomNav(top,height){bottomNavTop=top;bottomNavHeight=height},
+    setNativeRange(start,slots){nativeStart=start;endLabel.style.gridRow=String(slots+2);grid.dataset.nativeSchedule='1'},
     resize(nextHeight,nextTop){
       window.visualViewport.height=nextHeight;
       gridTop=nextTop;
@@ -134,6 +136,15 @@ function fixture(role='personel'){
   assert.equal(managerNormal.height,normal.height);
   manager.runLegacyFit();
   assert.equal(manager.rows,managerNormal.rows,'Late legacy viewport repaint must preserve manager working-hour rows');
+  manager.setNativeRange('09:00',44);
+  const managedDay=await manager.render();
+  assert.equal(managedDay.rows,'auto repeat(44,minmax(0,1fr)) 20px','Manager grid starts at opening; morning rows must not collapse');
+  assert.equal(managedDay.end,'20.00','Manager grid ends at configured closing');
+  manager.setDate('2026-11-08');
+  manager.setNativeRange('08:30',58);
+  const managedOverride=await manager.render();
+  assert.equal(managedOverride.rows,'auto repeat(58,minmax(0,1fr)) 20px','Future override fills the viewport without cropping its first rows');
+  assert.equal(managedOverride.end,'23.00');
 
   console.log('PASS employee/manager full-height calendars, future overrides, rotation and after-hours appointments');
 })().catch(error=>{console.error(error);process.exitCode=1});

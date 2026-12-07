@@ -80,7 +80,8 @@ function fixture(verified) {
   assert(!f.events.includes('ready-toast'), 'History still runs in the background');
   f.finishHistory();
   for (let i = 0; i < 8; i++) await Promise.resolve();
-  assert(f.events.includes('ready-toast'), 'Background data eventually finishes');
+  assert(f.events.includes('reloadRemoteData-complete'), 'Background data eventually finishes');
+  assert(!f.events.includes('ready-toast'), 'Connection success must not cover the calendar footer');
 
   const rejected = fixture(false);
   await rejected.context.runLoadRemoteSession();

@@ -58,6 +58,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #calendar .calendar-menu-row{display:none!important}
 #calendar .content{padding-top:0!important}
 #calendar .calendar-date-nav{margin:0 0 3px!important}
+#calendar .team-calendar.duration-hour-grid{min-width:0!important}
+#calendar .team-calendar.duration-hour-grid[data-density="tight"]>.duration-event[data-appointment-id]{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:0 2px;padding:0 2px!important}
+#calendar .team-calendar.duration-hour-grid[data-density="tight"]>.duration-event[data-appointment-id] strong{grid-column:1/-1;grid-row:1;display:block!important;font-size:8px!important;line-height:1!important;min-width:0;overflow:hidden}
+#calendar .team-calendar.duration-hour-grid[data-density="tight"]>.duration-event[data-appointment-id] small{grid-column:1;grid-row:2;display:block!important;font-size:7px!important;line-height:1!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap!important}
+#calendar .team-calendar.duration-hour-grid[data-density="tight"]>.duration-event[data-appointment-id] .calendar-price{grid-column:2;grid-row:2;display:block!important;font-size:7px!important;line-height:1!important;white-space:nowrap}
 body.salon-shell-active #drawerLayer.open{z-index:40}
 body.salon-shell-active #drawerLayer .drawer{background:#1e1e1d;color:#f7f3ea}
 body.salon-shell-active #drawerLayer .drawer-brand{display:flex;align-items:center;min-height:44px}

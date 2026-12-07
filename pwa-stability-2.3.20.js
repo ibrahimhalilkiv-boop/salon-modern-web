@@ -294,7 +294,7 @@
           .then(function () {
             if (requestId !== authRequest || !currentUser || currentUser.id !== userId) return;
             trace('reloadRemoteData-complete', { requestId: requestId });
-            window.showAppToast?.('Canlı bağlantı açık', 'Randevu ve bildirimler anlık eşitlenir.');
+            // The shell already shows connection status; a toast covers the last calendar rows.
           })
           .catch(function (error) {
             if (requestId !== authRequest || !currentUser || currentUser.id !== userId) return;

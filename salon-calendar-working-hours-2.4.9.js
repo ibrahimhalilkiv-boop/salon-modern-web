@@ -63,8 +63,21 @@ function apply(){
   if(!actor()||(typeof teamCalendarMode!=='undefined'&&teamCalendarMode!=='day'&&teamCalendarMode!=null))return;
   var grid=document.querySelector('#calendarContent .duration-hour-grid');
   if(!grid||!grid.getBoundingClientRect)return;
-  var range=rangeFor(selectedDate()),from=(range.start-FIRST)/15,to=(range.end-FIRST)/15;
-  var slots=Math.max(1,to-from),before=Math.max(0,from),after=Math.max(0,64-to);
+  var nativeStartNode=grid.dataset.nativeSchedule==='1'
+    ?grid.querySelector(':scope > .duration-cell[data-calendar-time]'):null;
+  var nativeEndNode=grid.dataset.nativeSchedule==='1'
+    ?grid.querySelector(':scope > .duration-end'):null;
+  var nativeStart=minute(nativeStartNode?.dataset.calendarTime);
+  var nativeSlots=parseInt(nativeEndNode?.style.gridRow,10)-2;
+  var nativeRange=Number.isFinite(nativeStart)&&Number.isFinite(nativeSlots)&&nativeSlots>0;
+  // The manager renderer already starts at the configured opening hour and
+  // ends at closing (or after the last appointment). Do not crop it again.
+  var range=nativeRange
+    ?{start:nativeStart,end:nativeStart+nativeSlots*15}
+    :rangeFor(selectedDate());
+  var from=(range.start-FIRST)/15,to=(range.end-FIRST)/15;
+  var slots=nativeRange?nativeSlots:Math.max(1,to-from);
+  var before=nativeRange?0:Math.max(0,from),after=nativeRange?0:Math.max(0,64-to);
   // Fit the active hours to the *remaining* viewport, not to a capped pixel
   // height per slot. A 9–20 day and an extended holiday day fill alike.
   var viewport=window.visualViewport;
@@ -107,7 +120,7 @@ function apply(){
   nowParts.forEach(function(part){parts[part.type]=part.value});
   var today=parts.year+'-'+parts.month+'-'+parts.day,now=Number(parts.hour)*60+Number(parts.minute);
   if(selectedDate()===today&&now>=range.start&&now<range.end){
-    var step=Math.floor((now-FIRST)/15),offset=((now-FIRST)%15)/15*rowHeight,line=document.createElement('div');
+    var step=Math.floor((now-(nativeRange?range.start:FIRST))/15),offset=((now-FIRST)%15)/15*rowHeight,line=document.createElement('div');
     line.className='current-time-line';
     line.setAttribute('aria-label','Şu an '+parts.hour+':'+parts.minute);
     line.style.cssText='grid-column:2 / -1;grid-row:'+(step+2)+';align-self:start;transform:translateY('+offset+'px);border-top:2px solid #d1594f;z-index:30;pointer-events:none';
@@ -117,6 +130,7 @@ function apply(){
 window.salonFitWorkingHoursCalendar=apply;
 function refresh(){
   if(!actor()||!window.salonDb)return;
+  if(actor().role==='yonetici'&&document.querySelector('#calendarContent .duration-hour-grid')?.dataset.nativeSchedule==='1')return;
   var date=selectedDate(),now=Date.now();
   // A new date must fetch its own hours immediately, even when dates are
   // switched rapidly. Re-rendering the same day must not cause fetch loops.
