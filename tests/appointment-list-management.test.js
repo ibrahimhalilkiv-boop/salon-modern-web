@@ -32,7 +32,7 @@ assert.match(fs.readFileSync('salon-modern.html','utf8'),/appointment-list-manag
  const adminAnchor={id:'admin'},oldRequest={remove(){this.removed=true}};elems.drawerBookingRequests=oldRequest;
  let positioned=null;const drawer={querySelector:()=>adminAnchor,insertBefore(button,anchor){elems[button.id]=button;positioned=anchor}};
  ctx.document.querySelector=()=>drawer;ctx.document.createElement=()=>({});ctx.currentUser=actor;ctx.toggleDrawer=function(){};
- await api.load();assert.equal(positioned,null,'Appointment management does not add a drawer shortcut');assert.equal(oldRequest.removed,true);assert.equal(elems.drawerManagedAppointments,undefined);
- assert.doesNotMatch(fs.readFileSync('booking-requests-admin-2.4.0.js','utf8'),/button.id='drawerBookingRequests'/,'Request menu must not be recreated');
- console.log('PASS appointment management dates, sources, employee isolation, edit/delete delegation, pagination, stale responses, logout and no drawer shortcut');
+ await api.load();assert.equal(positioned,null,'Appointment management does not add a drawer shortcut');assert.equal(oldRequest.removed,undefined,'Online request shortcut remains available');assert.equal(elems.drawerManagedAppointments,undefined);
+ assert.match(fs.readFileSync('booking-requests-admin-2.4.0.js','utf8'),/button.id='drawerBookingRequests'/,'Online requests own their menu shortcut');
+ console.log('PASS appointment management dates, sources, employee isolation, edit/delete delegation, pagination, stale responses, logout and separate online request shortcut');
 })().catch(error=>{console.error(error);process.exitCode=1});

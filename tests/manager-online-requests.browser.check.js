@@ -21,13 +21,14 @@ const { chromium } = require(path.join(process.argv[2], 'playwright'));
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(action === 'admin-list' ? { requests: [request] } : { ok: true }) });
     });
     await page.goto('about:blank');
-    await page.setContent('<div id="app"><div class="nav"></div></div><section id="managedAppointments" class="active"><div id="managedOnlineRequestsList"></div><span id="managedOnlineRequestCount"></span></section>');
+    await page.setContent('<div id="app"><section id="home" class="page">Personelin eklediği randevu</section><div class="nav"></div></div><section id="managedAppointments" class="active"><div id="managedOnlineRequestsList"></div><span id="managedOnlineRequestCount"></span></section><div id="drawerLayer"><div class="drawer"></div></div>');
     await page.evaluate(() => {
       window.currentUser = { id: 'manager', role: 'yonetici' };
       window.remoteProfiles = [{ id: '33333333-3333-4333-8333-333333333333', full_name: 'Çalışan', active: true }];
       window.remoteServices = [{ id: '22222222-2222-4222-8222-222222222222', name: 'Kesim', active: true }];
       window.enterApp = () => {};
       window.showPage = id => { document.querySelectorAll('.page').forEach(node => node.classList.remove('active')); document.getElementById(id)?.classList.add('active') };
+      window.drawerPage = id => window.showPage(id);
       window.salonDb = { auth: { getSession: async () => ({ data: { session: { access_token: 'fixture' } } }) },
         channel: () => ({ on() { return this }, subscribe() { return this } }) };
     });
@@ -43,6 +44,15 @@ const { chromium } = require(path.join(process.argv[2], 'playwright'));
     await page.locator('#managedOnlineRequestsList button').filter({ hasText: 'Onayla' }).click();
     await page.waitForFunction(() => document.querySelector('#managedOnlineRequestCount')?.textContent === '0');
     assert.deepEqual(calls.map(call => call.action).filter(action => action !== 'admin-list'), ['update', 'update', 'approve']);
+    assert.match(await page.locator('#drawerBookingRequests').innerText(), /Online Randevu Talepleri/);
+    await page.locator('#drawerBookingRequests').click();
+    await page.locator('#bookingRequests.active').waitFor();
+    assert.equal(await page.locator('#bookingRequests .booking-request-card').count(), 0);
+    assert.equal(await page.locator('#bookingRequests').getByText('Personelin eklediği randevu').count(), 0);
+    await page.evaluate(() => { window.currentUser = { id: 'staff', role: 'personel' }; window.enterApp() });
+    assert.equal(await page.locator('#drawerBookingRequests').count(), 0);
+    await page.evaluate(() => window.showPage('bookingRequests'));
+    assert.equal(await page.locator('#bookingRequests.active').count(), 0);
     console.log('PASS manager online requests: pending card, half-hour time, update, approval and refresh');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

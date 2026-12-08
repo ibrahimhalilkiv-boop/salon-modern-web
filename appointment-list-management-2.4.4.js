@@ -20,7 +20,6 @@
       document.getElementById('managedRefresh').onclick=load;
     }
     document.getElementById('managedOnlineRequests').hidden=!isManager();
-    document.getElementById('drawerBookingRequests')?.remove();
     document.getElementById('drawerManagedAppointments')?.remove();
   }
   async function load(){
