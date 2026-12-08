@@ -8,7 +8,7 @@ const {chromium}=require(path.join(process.argv[2],'playwright'));
       <button id="home" onclick="drawerPage('home')">Ana sayfa</button>
       <button id="calendar" onclick="drawerPage('calendar')">Takvim</button>
       <button id="statistics" onclick="drawerPage('statistics')">İstatistikler</button>
-      <button id="drawerBookingRequests" class="manager-menu" onclick="drawerPage('bookingRequests')">Online Randevu Talepleri</button>
+      <button id="drawerBookingRequests" class="manager-menu" onclick="drawerPage('bookingRequests')">Randevu Talepleri</button>
       <button id="drawerManagedAppointments" onclick="drawerPage('managedAppointments')">▤ Randevu Yönetimi</button>
       <button id="drawerSalonAI">MORİ</button>
       <button data-push-settings-menu>Bildirim Ayarları</button>
@@ -17,12 +17,12 @@ const {chromium}=require(path.join(process.argv[2],'playwright'));
     await page.evaluate(()=>{window.drawerPage=id=>{window.clicked=id};window.enterApp=()=>{};window.toggleDrawer=()=>{};window.simplifyNavigation=()=>{}});
     await page.addScriptTag({content:fs.readFileSync('salon-menu-order.js','utf8')});
     const order=()=>page.locator('#drawerLayer .drawer > button').evaluateAll(nodes=>nodes.map(node=>node.id));
-    assert.deepEqual(await order(),['home','calendar','drawerBookingRequests','statistics','admin']);
+    assert.deepEqual(await order(),['home','calendar','statistics','drawerBookingRequests','admin']);
     assert.equal(await page.locator('#drawerManualThankYous').count(),0);
     assert.equal(await page.locator('#drawerManagedAppointments,#drawerSalonAI,[data-push-settings-menu]').count(),0);
     await page.evaluate(()=>window.toggleDrawer());
-    assert.deepEqual(await order(),['home','calendar','drawerBookingRequests','statistics','admin']);
+    assert.deepEqual(await order(),['home','calendar','statistics','drawerBookingRequests','admin']);
     assert.match(await page.locator('style').last().textContent(),/overflow-y:auto/);
-    console.log('PASS online requests follow calendar, retired shortcuts stay removed and mobile scrolling works');
+    console.log('PASS request menu sits above administration, retired shortcuts stay removed and mobile scrolling works');
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
