@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const migration = readFileSync(new URL('../supabase/migrations/20261211130000_cron_night_mode_and_history_retention.sql', import.meta.url), 'utf8');
-const pushMigration = readFileSync(new URL('../supabase/migrations/20261211131000_skip_idle_web_push_dispatch.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../supabase/migrations/20261211090556_cron_night_mode_and_history_retention.sql', import.meta.url), 'utf8');
+const pushMigration = readFileSync(new URL('../supabase/migrations/20261211091052_skip_idle_web_push_dispatch.sql', import.meta.url), 'utf8');
 const schedules = [
   ['day', '*', '5-20'],
   ['morning', '30-59', '4'],

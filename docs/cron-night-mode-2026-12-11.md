@@ -25,6 +25,7 @@ The minute web push cron remains active. Its database preflight calls the Edge F
 
 ## Verified production result
 
+- Live Supabase migrations: `20261211090556_cron_night_mode_and_history_retention` and `20261211091052_skip_idle_web_push_dispatch`. Repository filenames use these recorded versions.
 - 877,592 expired runs were removed in 10,000-row transactions, followed by 5 more records that crossed the 24-hour cutoff during verification.
 - `VACUUM FULL cron.job_run_details` ran as a standalone statement outside a migration transaction. No active long transaction or lock waiter was present before it started.
 - Database after compaction: 68,381,843 bytes (65.21 MiB), down 279,494,656 bytes (266.55 MiB, 80.34%) from baseline.
