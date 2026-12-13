@@ -79,8 +79,13 @@ Deno.serve(async (req) => {
   if (body.action === "update") {
     const fullName = String(body.full_name ?? "").trim(), role = validRole(body.role);
     const commission = Number(body.commission_pct), active = Boolean(body.active), password = String(body.password ?? "");
-    if (fullName.length < 2 || !role || !Number.isFinite(commission) || commission < 0 || commission > 100 || (password && password.length < 8)) return reply({ error: "GÃ¼ncelleme bilgilerini kontrol edin." }, 400);
-    const updated = await admin.from("profiles").update({ full_name: fullName, role, commission_pct: commission, active })
+    const phone = String(body.contact_phone ?? "").trim(), color = String(body.calendar_color ?? "#9c8062").trim();
+    if (fullName.length < 2 || !role || !Number.isFinite(commission) || commission < 0 || commission > 100 || (password && password.length < 8) || phone.length > 30 || !/^#[0-9a-fA-F]{6}$/.test(color)) return reply({ error: "GÃ¼ncelleme bilgilerini kontrol edin." }, 400);
+    if (target.role === "manager" && target.active && (!active || role !== "manager")) {
+      const { count } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "manager").eq("active", true).neq("id", id);
+      if ((count ?? 0) === 0) return reply({ error: "Son aktif yÃ¶netici pasifleÅŸtirilemez." }, 400);
+    }
+    const updated = await admin.from("profiles").update({ full_name: fullName, role, commission_pct: commission, active, contact_phone: phone, calendar_color: color })
       .eq("id", id).select("id,username,full_name,role,commission_pct,active").single();
     if (updated.error) return reply({ error: "KullanÄ±cÄ± gÃ¼ncellenemedi." }, 400);
     if (password) {

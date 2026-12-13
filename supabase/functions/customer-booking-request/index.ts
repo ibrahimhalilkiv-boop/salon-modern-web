@@ -68,11 +68,15 @@ function normalizedCustomerName(value: unknown) {
   return name.split(' ').length >= 2 ? name.toLocaleLowerCase('tr-TR') : ''
 }
 
-async function bookingEmployees() {
-  const profiles = await db.from('profiles').select('id,full_name').eq('active', true)
-    .neq('username', 'salon.modern').order('full_name')
-  if (profiles.error) throw profiles.error
-  return profiles.data || []
+async function bookingEmployees(serviceId?: string) {
+  const [profiles, assignments] = await Promise.all([
+    db.from('profiles').select('id,full_name').eq('active', true)
+      .neq('username', 'salon.modern').order('full_name'),
+    serviceId ? db.from('staff_service_assignments').select('employee_id').eq('service_id', serviceId) : Promise.resolve(null),
+  ])
+  if (profiles.error || assignments?.error) throw profiles.error || assignments?.error
+  const allowed = serviceId ? new Set((assignments?.data || []).map((item) => item.employee_id)) : null
+  return (profiles.data || []).filter((person) => !allowed || allowed.has(person.id))
 }
 
 async function bookingIdentity(req: Request) {
@@ -86,7 +90,7 @@ async function bookingIdentity(req: Request) {
   const serviceId = clean(body.serviceId, 80)
   if (!validUuid(serviceId) || !(await onlineServices()).some((item) => item.id === serviceId))
     return reply(req, { error: 'Geçerli bir hizmet seçin.' }, 400)
-  const employees = await bookingEmployees()
+  const employees = await bookingEmployees(serviceId)
   const recommendation = await db.rpc('online_booking_recommended_employee', {
     p_phone: customerPhone, p_name: String(body.name || ''),
     p_employee_ids: employees.map((item) => item.id),
@@ -132,14 +136,15 @@ async function onlineServices() {
 async function catalogue(req: Request) {
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(new Date())
   const currentTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date())
-  const [services, profiles, todaySchedule] = await Promise.all([
+  const [services, profiles, todaySchedule, business] = await Promise.all([
     onlineServices(),
     db.from('profiles').select('id,full_name').eq('active', true).neq('username', 'salon.modern').order('full_name'),
     bookingSchedule(today),
+    db.from('booking_settings').select('salon_name,salon_address,salon_phone').eq('id', true).maybeSingle(),
   ])
-  if (profiles.error) throw profiles.error
+  if (profiles.error || business.error) throw profiles.error || business.error
   const hasRemainingWindow = !todaySchedule.closed && timeMinutes(currentTime, 0) + 30 <= todaySchedule.close
-  return reply(req, { services, employees: profiles.data, onlineBookingEnabled: todaySchedule.onlineBookingEnabled, today, todaySchedule: { ...todaySchedule, hasRemainingWindow } })
+  return reply(req, { services, employees: profiles.data, business: business.data, onlineBookingEnabled: todaySchedule.onlineBookingEnabled, today, todaySchedule: { ...todaySchedule, hasRemainingWindow } })
 }
 
 async function availability(req: Request, url: URL, own?: { id: string, service_id: string, employee_id: string, duration_minutes: number, online_protection_minutes: number | null }) {
@@ -191,7 +196,7 @@ async function createRequest(req: Request) {
     return reply(req, { error: 'Ad ve soyadınızı girin.' }, 400)
   // Do not trust the client-side employee list: apply the same eligibility
   // restrictions to every submitted booking request.
-  const employees = await bookingEmployees()
+  const employees = await bookingEmployees(serviceId)
   if (!employeeId || !employees.some((item) => item.id === employeeId))
     return reply(req, { error: 'Bu müşteri için uygun çalışan seçin.' }, 403)
   const startAt = slotIso(requestedDate, time)

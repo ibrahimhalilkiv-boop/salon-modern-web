@@ -1,0 +1,57 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require(path.join(process.argv[2], 'playwright'));
+
+async function run() {
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  try {
+    for (const width of [1280, 360]) {
+      const page = await browser.newPage({ viewport: { width, height: 820 } });
+      await page.setContent(`<main id="app"><section id="home" class="page active"><div class="phase2-home-top"><h1>Home</h1></div></section><section id="admin" class="page"></section></main><div id="drawerLayer"><div class="drawer"><button onclick="drawerPage('team')">Old team</button><button onclick="drawerPage('statistics')">Old reports</button><button onclick="drawerPage('admin')">Account</button></div></div>`);
+      await page.addStyleTag({ content: '.page{display:none}.page.active{display:block}.drawer{display:flex;flex-direction:column}.drawer button{display:block}' + fs.readFileSync('salon-management-2.5.0.css', 'utf8') });
+      await page.evaluate(() => {
+        window.currentUser = { id: 'm1', role: 'yonetici', name: 'Manager' };
+        window.remoteSchedule = (date, time) => `${date}T${time}:00+03:00`;
+        window.showPage = (id) => { document.querySelectorAll('.page').forEach((node) => node.classList.toggle('active', node.id === id)); };
+        window.showAppToast = () => {};
+        const records = {
+          profiles: [{ id: 'e1', username: 'worker', full_name: 'Worker', role: 'employee', active: true, commission_pct: 20, calendar_color: '#9c8062', contact_phone: '' }],
+          services: [{ id: 's1', name: 'Kesim', active: true }],
+          staff_work_hours: [{ employee_id: 'e1', weekday: 1, start_min: 540, end_min: 1080 }],
+          staff_service_assignments: [{ employee_id: 'e1', service_id: 's1' }],
+          closed_time_slots: [],
+          booking_settings: [{ id: true, salon_name: 'Salon Modern', salon_address: 'Gaziantep', salon_phone: '05000000000', online_booking_enabled: true, default_open_time: '09:00', default_close_time: '20:00', instagram_url: 'https://example.com/a', google_maps_url: 'https://example.com/b', google_review_url: 'https://example.com/c', appointment_reminder_minutes: 60 }],
+          notifications: [{ id: 'n1', recipient_id: 'm1', title: 'Randevu', body: 'Yeni randevu', kind: 'assignment', read_at: null, created_at: '2026-12-13T10:00:00Z' }],
+        };
+        window.salonDb = {
+          from(table) {
+            let rows = records[table] || [];
+            const chain = {
+              select() { return chain; }, eq(field, value) { rows = rows.filter((row) => row[field] === value); return chain; },
+              neq(field, value) { rows = rows.filter((row) => row[field] !== value); return chain; },
+              gte() { return chain; }, order() { return chain; }, limit() { return chain; },
+              single() { return Promise.resolve({ data: rows[0], error: null }); },
+              then(resolve) { return Promise.resolve({ data: rows, error: null }).then(resolve); },
+            };
+            return chain;
+          },
+          rpc() { return Promise.resolve({ data: { finance: {}, appointmentTotal: 1, staff: [{ id: 'e1', name: 'Worker', bookedMinutes: 60, capacityMinutes: 540, appointmentCount: 1 }], statuses: [], services: [] }, error: null }); },
+        };
+      });
+      await page.addScriptTag({ content: fs.readFileSync('salon-management-2.5.0.js', 'utf8') });
+      for (const [id, heading] of [['managementStaff', 'Çalışanlar'], ['managementSettings', 'Ayarlar'], ['managementReports', 'Raporlar'], ['managementNotifications', 'Bildirimler']]) {
+        await page.evaluate((target) => window.showPage(target), id);
+        await page.locator(`#${id} .management-heading h1`).getByText(heading).waitFor();
+      }
+      assert.equal(await page.locator('#managementMenuStaff').isVisible(), true);
+      assert.equal(await page.locator('#managementMenuNotifications').isVisible(), true);
+      assert.equal(await page.locator('#managementNotifications .management-note').count(), 1);
+      const widths = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));
+      assert(widths.document <= widths.viewport + 2, `Management view overflows at ${width}px: ${JSON.stringify(widths)}`);
+      await page.close();
+    }
+    console.log('PASS management pages and navigation at desktop/mobile widths');
+  } finally { await browser.close(); }
+}
+run().catch((error) => { console.error(error); process.exitCode = 1; });

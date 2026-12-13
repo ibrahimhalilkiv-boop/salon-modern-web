@@ -15,7 +15,9 @@
     managedAppointments: 'Randevular', appointments: 'Randevular', statistics: 'İstatistikler',
     team: 'Çalışanlar', admin: 'Yönetim', salonAssistant: 'MORİ',
     recoveryCenter: 'Müşteri takibi', debts: 'Borçlar', messages: 'Mesajlar',
-    employeePerformance: 'Çalışan Performansı', staffPerformance: 'Çalışan Performansı'
+    employeePerformance: 'Çalışan Performansı', staffPerformance: 'Çalışan Performansı',
+    managementStaff: 'Çalışanlar', managementSettings: 'Ayarlar',
+    managementReports: 'Raporlar', managementNotifications: 'Bildirimler'
   };
 
   function isManager() {
