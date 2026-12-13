@@ -30,6 +30,7 @@ function rangeFor(date){
   if(!Number.isFinite(start))start=9*60;
   if(!Number.isFinite(end))end=19*60;
   if(override&&override.is_closed)end=start+60;
+  else end=Math.min(LAST,end+30); // The selected closing half-hour is a bookable calendar cell.
   if(end<=start)end=start+60;
   relevantAppointments(date).forEach(function(item){
     var at=minute(item.time);
