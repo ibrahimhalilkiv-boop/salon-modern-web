@@ -4,7 +4,7 @@
 // This changes only the visible grid, not appointment validation or permissions.
 var normal={default_open_time:'09:00',default_close_time:'19:00'};
 var dayOverride=null,overrideDate='',lastFetch=0,lastFetchedDate='',fetchingDate='',requestId=0;
-var FIRST=8*60,LAST=24*60;
+var FIRST=8*60,LAST=24*60,CLOSING_ROW=22;
 
 function actor(){return typeof currentUser==='undefined'?null:currentUser}
 function selectedDate(){return typeof selectedTeamDate==='function'?selectedTeamDate():''}
@@ -95,8 +95,8 @@ function apply(){
   if(before)rows.push('repeat('+before+',0px)');
   rows.push('repeat('+slots+',minmax(0,1fr))');
   if(after)rows.push('repeat('+after+',0px)');
-  // Closing is a boundary label, not an extra time slot.
-  rows.push('0px');
+  // Reserve space for the closing label inside the viewport; it is not a bookable slot.
+  rows.push(CLOSING_ROW+'px');
   grid.dataset.workingHours='1';
   grid.style.setProperty('grid-template-rows',rows.join(' '),'important');
   grid.style.setProperty('height',available+'px','important');
@@ -104,7 +104,7 @@ function apply(){
   grid.style.setProperty('max-height','none','important');
   var heading=grid.querySelector(':scope > .team-head');
   var headingHeight=heading&&heading.getBoundingClientRect?heading.getBoundingClientRect().height:35;
-  var rowHeight=Math.max(0,(available-headingHeight)/slots);
+  var rowHeight=Math.max(0,(available-headingHeight-CLOSING_ROW)/slots);
   grid.dataset.density=rowHeight<13?'tight':'normal';
   grid.querySelectorAll('.duration-time:not(.duration-end)').forEach(function(node){
     var value=minute(node.textContent.replace('.',':'));
@@ -115,7 +115,7 @@ function apply(){
     node.style.display=value>=range.start&&value<range.end?'':'none';
   });
   var end=grid.querySelector('.duration-end');
-  if(end){end.textContent='';end.setAttribute('aria-label','Çalışma aralığı sonu '+formatMinute(range.end))}
+  if(end){end.textContent=formatMinute(range.end);end.setAttribute('aria-label','Çalışma aralığı sonu '+formatMinute(range.end))}
   grid.querySelectorAll('.current-time-line').forEach(function(node){node.remove()});
   var nowParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),parts={};
   nowParts.forEach(function(part){parts[part.type]=part.value});
@@ -151,8 +151,8 @@ function refresh(){
 }
 var style=document.createElement('style');
 style.textContent='#calendar .team-calendar.duration-hour-grid.single[data-working-hours="1"]{min-width:0!important;width:100%!important}'+
-  '#calendar .team-calendar.duration-hour-grid[data-working-hours="1"]>.duration-end-cell{min-height:0!important;height:0!important;padding:0!important;overflow:visible!important}'+
-  '#calendar .team-calendar.duration-hour-grid[data-working-hours="1"]>.duration-end{min-height:0!important;height:0!important;padding:0!important;overflow:hidden!important}';
+  '#calendar .team-calendar.duration-hour-grid[data-working-hours="1"]>.duration-end-cell{min-height:22px!important;height:22px!important;padding:0!important;box-sizing:border-box!important;border-top:1px solid #ded8cd!important;overflow:hidden!important}'+
+  '#calendar .team-calendar.duration-hour-grid[data-working-hours="1"]>.duration-end{min-height:22px!important;height:22px!important;box-sizing:border-box!important;padding:3px 2px!important;border-top:1px solid #ded8cd!important;overflow:visible!important;white-space:nowrap;font-size:11px!important;line-height:15px!important}';
 document.head.appendChild(style);
 var previousRender=window.renderCalendar;
 if(typeof previousRender==='function')window.renderCalendar=function(){

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'salon-modern-shell-pwa-v227';
+const CACHE_NAME = 'salon-modern-shell-pwa-v229';
 const PUSH_RECEIPT_CACHE = 'salon-modern-push-receipts-v1';
 const shownNotifications = new Set();
 let notificationDisplayQueue = Promise.resolve();
@@ -30,18 +30,17 @@ const APP_SHELL = [
   './customer-online-blacklist-2.4.8.js?v=3',
   './salon-return-daily.js?v=204',
   './salon-phase2-1.8.0.js?v=184',
-  './salon-finance-2.3.0.js?v=106',
-  './appointment-list-management-2.4.4.js?v=183',
+  './salon-finance-2.3.0.js?v=107',
+  './appointment-list-management-2.4.4.js?v=184',
   './appointment-list-management.css?v=1',
-  './appointment-no-show-2.4.7.js?v=2',
   './salon-ui-2.3.12.js',
   './salon-performance-2.3.14.js?v=181',
   './staff-performance-20261031.js?v=4',
   './salon-holiday-hours-20261101.js?v=1',
-  './salon-calendar-working-hours-2.4.9.js?v=6',
+  './salon-calendar-working-hours-2.4.9.js?v=7',
   './salon-debt-visibility-2.3.15.js',
   './salon-ui-fixes-2.3.16.js?v=152',
-  './appointment-management-2.3.26.js?v=200',
+  './appointment-management-2.3.26.js?v=201',
   './salon-web-push.js?v=181',
   './salon-menu-order.js?v=156',
   './pwa-stability-2.3.20.js?v=109',
@@ -50,14 +49,14 @@ const APP_SHELL = [
   './pwa-back-navigation-2.3.23.js',
   './pwa-desktop-layout-2.3.24.js',
   './pwa-auth-contact-cleanup-2.3.25.js',
-  './appointment-cancel-button-2.3.27.js?v=90',
+  './appointment-cancel-button-2.3.27.js?v=91',
   './appointment-debt-warning-2.3.28.js',
   './debt-account-groups-2.3.29.js'
   ,'./appointment-form-actions-2.3.30.js?v=201'
   ,'./booking-requests-admin-2.4.0.js?v=205'
   ,'./appointment-whatsapp-status.js?v=199',
   './salon-calendar-status.js?v=143',
-  './salon-calendar-smart.js?v=12',
+  './salon-calendar-smart.js?v=13',
   './salon-calendar-smart.css?v=8'
   ,'./booking-schedule-admin-2.4.1.js?v=100'
   ,'./booking-schedule-controls-2.4.3.js?v=106'

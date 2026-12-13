@@ -53,7 +53,8 @@ vm.runInThisContext(fs.readFileSync('appointment-management-2.3.26.js', 'utf8'))
   assert.match(managementSource, /rpc\('cancel_appointment'/, 'Normal cancellation must use the protected RPC');
   assert.doesNotMatch(managementSource, /from\('appointments'\)\.delete/, 'Active cancellation must not DELETE the appointment');
   assert.doesNotMatch(htmlSource, /from\('appointments'\)\.delete/, 'Legacy appointment flows must not physically delete appointments');
-  assert.match(managementSource, /geçmiş kaydı korunacaktır/, 'Confirmation must explain history preservation');
+  assert.match(managementSource, /geçmiş kaydı korunacaktır/i, 'Confirmation must explain history preservation');
+  assert.match(managementSource, /ciro ve prim hesabından çıkarılacak/i, 'Cancellation must explain the finance effect');
   assert.match(buttonSource, /Randevuyu iptal et/, 'The appointment action must be cancellation');
 
   requestAppointmentDeletion('a-1');
@@ -67,6 +68,12 @@ vm.runInThisContext(fs.readFileSync('appointment-management-2.3.26.js', 'utf8'))
   await Promise.all([confirmAppointmentDeletion(), confirmAppointmentDeletion()]);
   assert.equal(cancelCalls, 1, 'Double tap must produce one cancellation RPC');
   assert.deepEqual(appts.map(item => item.id), ['b-2'], 'Only the cancelled appointment leaves the active UI');
+
+  appts[0].status = 'completed';
+  requestAppointmentDeletion('b-2');
+  await confirmAppointmentDeletion();
+  assert.equal(cancelCalls, 2, 'An employee can cancel an already completed appointment');
+  assert.deepEqual(appts, [], 'Past completed appointment leaves the active UI after cancellation');
 
   appts.unshift({ id: 'a-1', customer: 'Ahmet', date: '2026-10-07', time: '10:00', status: 'confirmed' });
   cancelError = new Error('RLS denied');

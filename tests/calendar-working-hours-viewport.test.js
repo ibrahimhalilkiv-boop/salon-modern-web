@@ -102,7 +102,7 @@ function fixture(role='personel'){
   assert.equal(normal.height,'705px','Calendar must occupy the remaining viewport (980 - 270 - 5)');
   assert.match(normal.rows,/repeat\(44,minmax\(0,1fr\)\)/,'Eleven working hours stretch to the viewport');
   assert.equal(normal.end,'Çalışma aralığı sonu 20.00');
-  assert.equal(normal.endText,'','Closing hour is not shown as another time slot');
+  assert.equal(normal.endText,'20.00','Closing hour is fully visible as a boundary label');
   assert(!normal.rows.includes('19px'),'Do not cap individual calendar rows');
   employee.setBottomNav(910,70);
   assert.equal((await employee.render()).height,'635px','Mobile calendar must end above the shortcut bar');
@@ -119,6 +119,8 @@ function fixture(role='personel'){
   assert.equal(holiday.height,'705px','A longer future workday still fills the same viewport');
   assert.match(holiday.rows,/repeat\(58,minmax\(0,1fr\)\)/,'08:30 to 23:00 has 58 quarter-hour rows');
   assert.equal(holiday.end,'Çalışma aralığı sonu 23.00','Date override must load right after date selection');
+  assert.equal(holiday.endText,'23.00','A 23:00 holiday closing label is fully visible');
+  assert.match(holiday.rows,/22px$/,'Closing label has its own row inside the viewport');
   assert(employee.requests.some(request=>request.table==='booking_schedule_overrides'&&request.lookup==='2026-11-08'));
 
   const rotated=employee.resize(610,170);
@@ -139,12 +141,12 @@ function fixture(role='personel'){
   assert.equal(manager.rows,managerNormal.rows,'Late legacy viewport repaint must preserve manager working-hour rows');
   manager.setNativeRange('09:00',44);
   const managedDay=await manager.render();
-  assert.equal(managedDay.rows,'auto repeat(44,minmax(0,1fr)) 0px','Closing boundary must not add a shorter hour row');
+  assert.equal(managedDay.rows,'auto repeat(44,minmax(0,1fr)) 22px','Closing boundary has a visible label row');
   assert.equal(managedDay.end,'Çalışma aralığı sonu 20.00','Manager grid ends at configured closing');
   manager.setDate('2026-11-08');
   manager.setNativeRange('08:30',58);
   const managedOverride=await manager.render();
-  assert.equal(managedOverride.rows,'auto repeat(58,minmax(0,1fr)) 0px','Future override fills the viewport without an extra end row');
+  assert.equal(managedOverride.rows,'auto repeat(58,minmax(0,1fr)) 22px','Future override keeps the closing label inside the viewport');
   assert.equal(managedOverride.end,'Çalışma aralığı sonu 23.00');
 
   console.log('PASS employee/manager full-height calendars, future overrides, rotation and after-hours appointments');
