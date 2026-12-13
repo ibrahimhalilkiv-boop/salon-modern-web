@@ -1,4 +1,4 @@
-const CACHE_NAME = 'salon-modern-shell-pwa-v226';
+const CACHE_NAME = 'salon-modern-shell-pwa-v227';
 const PUSH_RECEIPT_CACHE = 'salon-modern-push-receipts-v1';
 const shownNotifications = new Set();
 let notificationDisplayQueue = Promise.resolve();
@@ -19,8 +19,8 @@ const APP_SHELL = [
   './landing-modern.css?v=1',
   './pwa-modern-shell.css?v=6',
   './pwa-modern-shell.js?v=4',
-  './salon-management-2.5.0.css?v=1',
-  './salon-management-2.5.0.js?v=1',
+  './salon-management-2.5.0.css?v=2',
+  './salon-management-2.5.0.js?v=2',
   './randevu/booking-modern.css?v=1',
   './supabase-2.49.1.js',
   './salon-appointment-data.js?v=153',
