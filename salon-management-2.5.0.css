@@ -8,6 +8,11 @@
 .management-toolbar button,.management-form button,.management-links button,.management-filters button,.management-list-row button{min-height:44px;padding:10px 15px;border:1px solid var(--management-line);border-radius:9px;background:white;color:#1d1c1a;font:700 13px Manrope,Arial,sans-serif;cursor:pointer}
 .management-toolbar button.management-primary,.management-form button.management-primary,.management-filters button.management-primary,#managementScheduleForm>.management-primary{background:#1d1c1a;color:white;border-color:#1d1c1a}
 .management-toolbar span{font-size:14px;color:var(--management-muted);font-weight:700}
+.management-delete-zone{margin-top:22px;padding-top:18px;border-top:1px solid var(--management-line)}
+.management-delete-zone p{margin:0 0 12px}
+.management-delete-zone .management-danger{min-height:44px;padding:10px 15px;border:1px solid #bb3f3f;border-radius:9px;background:#fff5f5;color:#a52d2d;font:700 13px Manrope,Arial,sans-serif;cursor:pointer}
+.management-delete-zone .management-danger:hover{background:#fce7e7}
+.management-delete-zone .management-danger:disabled{opacity:.55;cursor:wait}
 .management-two-column{display:grid;grid-template-columns:minmax(250px,.8fr) minmax(0,1.5fr);gap:16px;align-items:start}
 .management-panel{min-width:0;background:#fff;border:1px solid var(--management-line);border-radius:12px;padding:22px;margin-bottom:16px}
 .management-panel h2{font-size:20px;margin:0 0 15px;letter-spacing:-.03em}

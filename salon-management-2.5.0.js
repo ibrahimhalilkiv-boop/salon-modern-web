@@ -93,11 +93,15 @@
     const services = person ? staffState.services.filter((item) => item.active).map((item) => `<label class="management-service"><input type="checkbox" value="${esc(item.id)}" ${staffState.assignments.some((row) => row.employee_id === person.id && row.service_id === item.id) ? 'checked' : ''}>${esc(item.name)}</label>`).join('') : '';
     const closures = person ? staffState.closures.filter((row) => row.employee_id === person.id).map((row) => `<div class="management-list-row"><span>${esc(new Date(row.starts_at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }))} – ${esc(new Date(row.ends_at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }))}<small>${esc(row.note || 'İzin / kapalı saat')}</small></span><button type="button" data-delete-closure="${esc(row.id)}">Kaldır</button></div>`).join('') : '';
     holder.innerHTML = header('Çalışanlar', 'Profil, hizmet, mesai ve izin yönetimi.') + `<div class="management-toolbar"><button type="button" id="managementAddStaff" class="management-primary">＋ Çalışan ekle</button><button type="button" id="managementReloadStaff">Yenile</button></div><div class="management-two-column"><div class="management-panel"><h2>${staffState.people.length} çalışan</h2>${directory || '<p>Henüz çalışan yok.</p>'}</div><div class="management-panel management-detail">${person ? `<h2>${esc(person.full_name)}</h2><p>${esc(person.username)} · ${person.active ? 'Aktif' : 'Pasif'}</p><form id="managementProfileForm" class="management-form"><label>Ad soyad<input name="fullName" value="${esc(person.full_name)}" required></label><label>Telefon<input name="phone" type="tel" value="${esc(person.contact_phone || '')}"></label><div class="management-fields"><label>Rol<select name="role"><option value="employee" ${person.role === 'employee' ? 'selected' : ''}>Çalışan</option><option value="manager" ${person.role === 'manager' ? 'selected' : ''}>Yönetici</option></select></label><label>Prim yüzdesi<input name="commission" type="number" min="0" max="100" step="0.01" value="${Number(person.commission_pct || 0)}"></label><label>Takvim rengi<input name="color" type="color" value="${/^#[0-9a-f]{6}$/i.test(person.calendar_color || '') ? person.calendar_color : '#9c8062'}"></label></div><label>Yeni şifre <small>(değişmeyecekse boş bırakın)</small><input name="password" type="password" minlength="8"></label><label class="management-check"><input name="active" type="checkbox" ${person.active ? 'checked' : ''}>Hesap aktif</label><button class="management-primary">Profili kaydet</button></form><h3>Hizmetler</h3><form id="managementScheduleForm"><div class="management-service-grid">${services || '<p>Aktif hizmet yok.</p>'}</div><h3>Haftalık mesai</h3><div class="management-days">${days}</div><button class="management-primary">Hizmetleri ve mesaiyi kaydet</button></form><h3>İzin ve kapalı saatler</h3><div>${closures || '<p>Gelecek izin yok.</p>'}</div><form id="managementClosureForm" class="management-form"><label>Tarih<input name="date" type="date" min="${currentDate()}" required></label><div class="management-fields"><label>Başlangıç<input name="start" type="time" value="09:00" required></label><label>Bitiş<input name="end" type="time" value="18:00" required></label></div><label>Not<input name="note" maxlength="200" placeholder="İzin nedeni"></label><button>İzin / kapalı saat ekle</button></form>` : '<p>Detaylarını görmek için bir çalışan seçin.</p>'}</div></div>`;
+    if (person && person.id !== currentUser?.id) {
+      holder.querySelector('#managementProfileForm')?.insertAdjacentHTML('afterend',
+        '<div class="management-delete-zone"><p>Çalışan hesabını kalıcı olarak kaldırır. Geçmiş randevu ve finans kayıtları anonim olarak korunur.</p><button type="button" id="managementDeleteStaff" class="management-danger">Çalışanı kalıcı olarak sil</button></div>');
+    }
   }
   async function loadStaff() {
     if (!manager()) return;
     const results = await Promise.all([
-      db.from('profiles').select('id,username,full_name,role,commission_pct,active,calendar_color,contact_phone').neq('username', 'salon.modern').order('full_name'),
+      db.from('profiles').select('id,username,full_name,role,commission_pct,active,calendar_color,contact_phone').neq('username', 'salon.modern').is('deleted_at', null).order('full_name'),
       db.from('services').select('id,name,active').order('name'), db.from('staff_work_hours').select('*'),
       db.from('staff_service_assignments').select('*'), db.from('closed_time_slots').select('id,employee_id,starts_at,ends_at,note').gte('ends_at', new Date().toISOString()).order('starts_at'),
     ]);
@@ -118,6 +122,23 @@
     } });
     if (result.error || result.data?.error) throw Error(result.data?.error || result.error?.message || 'Profil kaydedilemedi.');
     await loadStaff(); toast('Çalışan güncellendi', person.full_name);
+  }
+  async function deleteStaff(button) {
+    const person = selectedPerson();
+    if (!person || person.id === currentUser?.id) return;
+    const confirmation = window.prompt(`${person.full_name} adlı çalışanın hesabı kalıcı olarak silinecek. Geçmiş randevu ve finans kayıtları anonim olarak korunacak. Onaylamak için çalışanın adını aynen yazın:`, '');
+    if (confirmation === null) return;
+    if (confirmation.trim() !== person.full_name.trim()) throw Error('Çalışan adı eşleşmedi; silme iptal edildi.');
+    const session = requireOk(await db.auth.getSession())?.session;
+    if (!session) throw Error('Oturum süresi doldu.');
+    button.disabled = true;
+    try {
+      const result = await db.functions.invoke('manage-salon-members', { headers: { Authorization: `Bearer ${session.access_token}` }, body: { action: 'permanent_delete', id: person.id } });
+      if (result.error || result.data?.error) throw Error(result.data?.error || result.error?.message || 'Çalışan silinemedi.');
+      staffState.selected = '';
+      await loadStaff();
+      toast('Çalışan kalıcı olarak silindi', person.full_name);
+    } finally { if (document.contains(button)) button.disabled = false; }
   }
   async function saveSchedule(form) {
     const person = selectedPerson(); if (!person) return;
@@ -164,7 +185,7 @@
     const holder = page('managementReportsContent'), previousFrom = holder.querySelector('[name=from]')?.value, previousTo = holder.querySelector('[name=to]')?.value, previousStaff = holder.querySelector('[name=employee]')?.value;
     const from = previousFrom || `${currentDate().slice(0, 7)}-01`, to = previousTo || currentDate();
     if (from > to) throw Error('Başlangıç tarihi bitişten sonra olamaz.');
-    const people = requireOk(await db.from('profiles').select('id,full_name').neq('username', 'salon.modern').order('full_name')) || [];
+    const people = requireOk(await db.from('profiles').select('id,full_name').neq('username', 'salon.modern').is('deleted_at', null).order('full_name')) || [];
     const report = requireOk(await db.rpc('salon_management_report', { p_start: from, p_end: to, p_employee: previousStaff || null }));
     const finance = report.finance || {}, staffRows = report.staff || [];
     const metric = (name, value, note) => `<div class="management-metric"><small>${name}</small><strong>${value}</strong>${note ? `<span>${note}</span>` : ''}</div>`;
@@ -185,6 +206,7 @@
       if (target.dataset.person) { staffState.selected = target.dataset.person; renderStaff(); }
       if (target.id === 'managementAddStaff') window.openUserModal?.();
       if (target.id === 'managementReloadStaff') await loadStaff();
+      if (target.id === 'managementDeleteStaff') await deleteStaff(target);
       if (target.dataset.managementLink) window.showPage(target.dataset.managementLink);
       if (target.dataset.deleteClosure) {
         if (!window.confirm('Bu izin / kapalı saat kaldırılsın mı?')) return;

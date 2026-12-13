@@ -43,9 +43,9 @@ Deno.serve(async (req) => {
     if (!username || fullName.length < 2 || fullName.length > 100 || password.length < 8 || !role || commission < 0 || commission > 100) {
       return reply({ error: "Ad, kullanÄ±cÄ± adÄ± ve en az 8 karakterlik ÅŸifreyi kontrol edin." }, 400);
     }
-    const { data: existing } = await admin.from("profiles").select("id,active").eq("username", username).maybeSingle();
+    const { data: existing } = await admin.from("profiles").select("id,active,deleted_at").eq("username", username).maybeSingle();
     if (existing?.active) return reply({ error: "Bu kullanÄ±cÄ± adÄ± zaten aktif bir Ã§alÄ±ÅŸana ait." }, 409);
-    if (existing && !existing.active) {
+    if (existing && !existing.active && !existing.deleted_at) {
       const authUpdate = await admin.auth.admin.updateUserById(existing.id, {
         password, email_confirm: true, user_metadata: { username, full_name: fullName },
       });
@@ -74,7 +74,8 @@ Deno.serve(async (req) => {
 
   const id = String(body.id ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) return reply({ error: "GeÃ§ersiz kullanÄ±cÄ±." }, 400);
-  const { data: target } = await admin.from("profiles").select("id,role,active").eq("id", id).maybeSingle();
+  const { data: target } = await admin.from("profiles").select("id,username,role,active,deleted_at").eq("id", id).maybeSingle();
+  if (target?.deleted_at) return reply({ error: "Bu çalışan zaten kalıcı olarak silinmiş." }, 410);
   if (!target) return reply({ error: "KullanÄ±cÄ± bulunamadÄ±." }, 404);
   if (body.action === "update") {
     const fullName = String(body.full_name ?? "").trim(), role = validRole(body.role);
@@ -93,6 +94,47 @@ Deno.serve(async (req) => {
       if (passwordResult.error) return reply({ error: "Profil kaydedildi; ÅŸifre deÄŸiÅŸtirilemedi." }, 500);
     }
     return reply({ member: updated.data });
+  }
+  if (body.action === "permanent_delete") {
+    if (id === authData.user.id) return reply({ error: "Kendi hesabınızı silemezsiniz." }, 400);
+    if (target.username === "salon.modern") return reply({ error: "Sistem hesabı silinemez." }, 400);
+    if (target.role === "manager" && target.active) {
+      const { count, error } = await admin.from("profiles").select("id", { count: "exact", head: true })
+        .eq("role", "manager").eq("active", true).is("deleted_at", null).neq("id", id);
+      if (error) return reply({ error: "Yönetici sayısı kontrol edilemedi." }, 500);
+      if ((count ?? 0) === 0) return reply({ error: "Son aktif yönetici silinemez." }, 400);
+    }
+    const upcoming = await admin.from("appointments").select("id", { count: "exact", head: true })
+      .eq("employee_id", id).gte("scheduled_at", new Date().toISOString()).in("status", ["scheduled", "confirmed"]);
+    if (upcoming.error) return reply({ error: "Gelecek randevular kontrol edilemedi." }, 500);
+    if ((upcoming.count ?? 0) > 0) return reply({ error: "Bu çalışanın gelecek randevuları var. Önce onları başka bir çalışana aktarın veya iptal edin." }, 409);
+    const requests = await admin.from("online_booking_requests").select("id", { count: "exact", head: true })
+      .eq("employee_id", id).eq("status", "pending");
+    if (requests.error) return reply({ error: "Online randevu talepleri kontrol edilemedi." }, 500);
+    if ((requests.count ?? 0) > 0) return reply({ error: "Bu çalışana ait bekleyen online randevu taleplerini önce sonuçlandırın." }, 409);
+
+    const disabled = await admin.from("profiles").update({ active: false }).eq("id", id);
+    if (disabled.error) return reply({ error: "Çalışan hesabı kapatılamadı." }, 500);
+    const metadata = await admin.auth.admin.updateUserById(id, { user_metadata: {} });
+    if (metadata.error) return reply({ error: "Çalışan hesabının kişisel bilgileri temizlenemedi." }, 500);
+    // Auth soft deletion is irreversible and retains the id used by historical records.
+    const deleted = await admin.auth.admin.deleteUser(id, true);
+    if (deleted.error) return reply({ error: `Çalışan hesabı silinemedi: ${deleted.error.message}` }, 500);
+    const cleanup = await Promise.all([
+      admin.from("staff_work_hours").delete().eq("employee_id", id),
+      admin.from("staff_service_assignments").delete().eq("employee_id", id),
+      admin.from("closed_time_slots").delete().eq("employee_id", id).gte("starts_at", new Date().toISOString()),
+      admin.from("push_devices").delete().eq("user_id", id),
+      admin.from("web_push_subscriptions").delete().eq("user_id", id),
+    ]);
+    if (cleanup.some((result) => result.error)) return reply({ error: "Hesap silindi, ancak çalışan takvimi temizlenemedi. Destek ekibine bildirin." }, 500);
+    const anonymized = await admin.from("profiles").update({
+      username: `deleted.${id.replaceAll("-", "")}`, full_name: "Silinmiş çalışan", contact_phone: "",
+      active: false, commission_pct: 0, can_manage_all_appointments: false,
+      calendar_color: null, deleted_at: new Date().toISOString(),
+    }).eq("id", id).is("deleted_at", null).select("id").single();
+    if (anonymized.error) return reply({ error: "Hesap silindi, ancak profil temizlenemedi. Destek ekibine bildirin." }, 500);
+    return reply({ ok: true });
   }
   if (body.action === "deactivate") {
     if (id === authData.user.id) return reply({ error: "Kendi hesabÄ±nÄ±zÄ± pasifleÅŸtiremezsiniz." }, 400);
