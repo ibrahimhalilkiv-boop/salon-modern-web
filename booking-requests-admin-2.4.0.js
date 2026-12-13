@@ -43,5 +43,5 @@ async function openPending(){if(!manager())return;ensure();var tabs=document.que
 window.SalonBookingRequests={load:load,approve:approve,update:update,reject:reject,openPending:openPending};
 installPublicLink();
 if(activeUser()&&manager()){ensure();load();realtime()}
-if(!document.querySelector('script[data-booking-schedule="v101"]')){var scheduleScript=document.createElement('script');scheduleScript.dataset.bookingSchedule='v101';scheduleScript.src='booking-schedule-admin-2.4.1.js?v=101';scheduleScript.onload=function(){var controlsScript=document.createElement('script');controlsScript.src='booking-schedule-controls-2.4.3.js?v=106';document.body.appendChild(controlsScript)};document.body.appendChild(scheduleScript)}
+if(!document.querySelector('script[data-booking-schedule="v102"]')){var scheduleScript=document.createElement('script');scheduleScript.dataset.bookingSchedule='v102';scheduleScript.src='booking-schedule-admin-2.4.1.js?v=102';scheduleScript.onload=function(){var controlsScript=document.createElement('script');controlsScript.src='booking-schedule-controls-2.4.3.js?v=106';document.body.appendChild(controlsScript)};document.body.appendChild(scheduleScript)}
 })();

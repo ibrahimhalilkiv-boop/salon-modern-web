@@ -116,7 +116,7 @@ function apply(){
     node.style.display=value>=range.start&&value<range.end?'':'none';
   });
   var end=grid.querySelector('.duration-end');
-  if(end){end.textContent=formatMinute(range.end);end.setAttribute('aria-label','Çalışma aralığı sonu '+formatMinute(range.end))}
+  if(end){var lastSlot=formatMinute(Math.max(range.start,range.end-30));end.textContent=lastSlot;end.setAttribute('aria-label','Son randevu saati '+lastSlot)}
   grid.querySelectorAll('.current-time-line').forEach(function(node){node.remove()});
   var nowParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),parts={};
   nowParts.forEach(function(part){parts[part.type]=part.value});

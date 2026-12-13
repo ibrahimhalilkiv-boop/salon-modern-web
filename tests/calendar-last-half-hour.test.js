@@ -32,6 +32,6 @@ for(const cell of cells){
   assert.match(cell[0],/\/ span 2/,'Last half-hours use the same two-row height');
   assert.match(cell[0],/onclick="openSlotChoice/,'Last half-hours open the appointment choice');
 }
-assert.match(target.innerHTML,/class="duration-time duration-end"[^>]*>24\.00<\/div>/,'The boundary follows 23:30');
+assert.match(target.innerHTML,/class="duration-time duration-end"[^>]*>23\.30<\/div>/,'The calendar ends at its final selectable time');
 assert.match(target.innerHTML,/data-calendar-time="23:30"/);
 console.log('PASS 23:00 and 23:30 calendar cells remain clickable before the 24:00 boundary');

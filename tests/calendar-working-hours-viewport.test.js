@@ -101,8 +101,8 @@ function fixture(role='personel'){
   const normal=await employee.render();
   assert.equal(normal.height,'705px','Calendar must occupy the remaining viewport (980 - 270 - 5)');
   assert.match(normal.rows,/repeat\(46,minmax\(0,1fr\)\)/,'Closing half-hour remains a full calendar slot');
-  assert.equal(normal.end,'Çalışma aralığı sonu 20.30');
-  assert.equal(normal.endText,'20.30','Closing boundary follows the final half-hour slot');
+  assert.equal(normal.end,'Son randevu saati 20.00');
+  assert.equal(normal.endText,'20.00','The calendar shows its final selectable time');
   assert(!normal.rows.includes('19px'),'Do not cap individual calendar rows');
   employee.setBottomNav(910,70);
   assert.equal((await employee.render()).height,'635px','Mobile calendar must end above the shortcut bar');
@@ -118,8 +118,8 @@ function fixture(role='personel'){
   const holiday=await employee.render();
   assert.equal(holiday.height,'705px','A longer future workday still fills the same viewport');
   assert.match(holiday.rows,/repeat\(62,minmax\(0,1fr\)\)/,'08:30 to 24:00 includes the 23:30 cell');
-  assert.equal(holiday.end,'Çalışma aralığı sonu 24.00','23:30 remains selectable before midnight');
-  assert.equal(holiday.endText,'24.00','Midnight boundary is fully visible');
+  assert.equal(holiday.end,'Son randevu saati 23.30','23:30 remains selectable without a 24:00 label');
+  assert.equal(holiday.endText,'23.30','The next hour does not appear below the calendar');
   assert.match(holiday.rows,/22px$/,'Closing label has its own row inside the viewport');
   assert(employee.requests.some(request=>request.table==='booking_schedule_overrides'&&request.lookup==='2026-11-08'));
 
@@ -130,7 +130,7 @@ function fixture(role='personel'){
   employee.setDate('2026-11-07');
   employee.setAppointments([{date:'2026-11-07',time:'21:30',duration:60,employeeId:'staff-1',staff:'Cengiz'}]);
   const late=await employee.render();
-  assert.equal(late.end,'Çalışma aralığı sonu 22.30','Existing after-hours appointment remains visible');
+  assert.equal(late.end,'Son randevu saati 22.00','Existing after-hours appointment remains visible');
   assert.equal(late.height,'435px','Late appointment must not reintroduce blank space');
 
   const manager=fixture('yonetici');
@@ -142,12 +142,12 @@ function fixture(role='personel'){
   manager.setNativeRange('09:00',46);
   const managedDay=await manager.render();
   assert.equal(managedDay.rows,'auto repeat(46,minmax(0,1fr)) 22px','Closing boundary follows the last selectable half-hour');
-  assert.equal(managedDay.end,'Çalışma aralığı sonu 20.30','Manager grid keeps 20:00 selectable');
+  assert.equal(managedDay.end,'Son randevu saati 20.00','Manager grid keeps 20:00 selectable');
   manager.setDate('2026-11-08');
   manager.setNativeRange('08:30',62);
   const managedOverride=await manager.render();
   assert.equal(managedOverride.rows,'auto repeat(62,minmax(0,1fr)) 22px','Future override keeps 23:30 and midnight boundary inside the viewport');
-  assert.equal(managedOverride.end,'Çalışma aralığı sonu 24.00');
+  assert.equal(managedOverride.end,'Son randevu saati 23.30');
 
   console.log('PASS employee/manager full-height calendars, future overrides, rotation and after-hours appointments');
 })().catch(error=>{console.error(error);process.exitCode=1});
