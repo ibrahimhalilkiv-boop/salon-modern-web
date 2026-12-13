@@ -100,9 +100,9 @@ function fixture(role='personel'){
   const employee=fixture();
   const normal=await employee.render();
   assert.equal(normal.height,'705px','Calendar must occupy the remaining viewport (980 - 270 - 5)');
-  assert.match(normal.rows,/repeat\(46,minmax\(0,1fr\)\)/,'Closing half-hour remains a full calendar slot');
-  assert.equal(normal.end,'Son randevu saati 20.00');
-  assert.equal(normal.endText,'20.00','The calendar shows its final selectable time');
+  assert.match(normal.rows,/repeat\(48,minmax\(0,1fr\)\)/,'Both half-hours of the closing hour remain calendar slots');
+  assert.equal(normal.end,'Son randevu saati 20.30');
+  assert.equal(normal.endText,'20.30','The calendar shows its final selectable time');
   assert(!normal.rows.includes('19px'),'Do not cap individual calendar rows');
   employee.setBottomNav(910,70);
   assert.equal((await employee.render()).height,'635px','Mobile calendar must end above the shortcut bar');
@@ -139,10 +139,10 @@ function fixture(role='personel'){
   assert.equal(managerNormal.height,normal.height);
   manager.runLegacyFit();
   assert.equal(manager.rows,managerNormal.rows,'Late legacy viewport repaint must preserve manager working-hour rows');
-  manager.setNativeRange('09:00',46);
+  manager.setNativeRange('09:00',48);
   const managedDay=await manager.render();
-  assert.equal(managedDay.rows,'auto repeat(46,minmax(0,1fr)) 22px','Closing boundary follows the last selectable half-hour');
-  assert.equal(managedDay.end,'Son randevu saati 20.00','Manager grid keeps 20:00 selectable');
+  assert.equal(managedDay.rows,'auto repeat(48,minmax(0,1fr)) 22px','Closing boundary follows the last selectable half-hour');
+  assert.equal(managedDay.end,'Son randevu saati 20.30','Manager grid keeps 20:30 selectable');
   manager.setDate('2026-11-08');
   manager.setNativeRange('08:30',62);
   const managedOverride=await manager.render();

@@ -11,13 +11,14 @@ const renderEnd=source.indexOf('var renderScheduledDay=renderCalendar;',renderSt
 assert(renderStart>=0&&renderEnd>renderStart);
 const renderer=helpers+'\n'+source.slice(renderStart,renderEnd);
 const target={innerHTML:''};
+let selectedDate='2027-03-07';
 const sandbox={
   settings:{open:540,close:1170,enabled:true},
   overrides:new Map([['2027-03-07',{open_time:'09:00',close_time:'23:30',is_closed:false}]]),
   currentUser:{role:'yonetici'},teamCalendarMode:'day',teamCalendarMember:'',
   staff:[['Mehmet']],window:{remoteClosedSlots:[]},
   document:{getElementById(){return target},querySelector(){return {classList:{add(){}}}}},
-  calendarAppointmentsForMember(){return []},selectedTeamDate(){return '2027-03-07'},
+  calendarAppointmentsForMember(){return []},selectedTeamDate(){return selectedDate},
   friendlyDate(){return '7 Mart Pazar'},safe(value){return String(value)},
   jsAttr(value){return '"'+value+'"'},profileForEmployeeName(){return {id:'employee'}},
   closedSlotFor(){return null},timeForCalendar(value){return value},
@@ -34,4 +35,11 @@ for(const cell of cells){
 }
 assert.match(target.innerHTML,/class="duration-time duration-end"[^>]*>23\.30<\/div>/,'The calendar ends at its final selectable time');
 assert.match(target.innerHTML,/data-calendar-time="23:30"/);
+selectedDate='2027-03-15';
+sandbox.overrides.clear();
+sandbox.settings.close=1200;
+sandbox.renderCalendar();
+assert.match(target.innerHTML,/data-calendar-time="20:00"[^>]*onclick="openSlotChoice/);
+assert.match(target.innerHTML,/data-calendar-time="20:30"[^>]*onclick="openSlotChoice/);
+assert.match(target.innerHTML,/class="duration-time duration-end"[^>]*>20\.30<\/div>/);
 console.log('PASS 23:00 and 23:30 calendar cells remain clickable before the 24:00 boundary');
