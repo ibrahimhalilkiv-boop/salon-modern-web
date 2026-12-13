@@ -41,6 +41,7 @@
 #calendar .team-calendar-wrap{width:100%;overflow:hidden!important;padding-bottom:0}
 #calendar .team-calendar.duration-hour-grid{width:100%;min-width:0;min-height:0!important;margin-top:3px;overflow:hidden}
 #calendar .team-calendar.duration-hour-grid>.duration-cell,#calendar .team-calendar.duration-hour-grid>.duration-time,#calendar .team-calendar.duration-hour-grid>.duration-event{min-height:0!important;overflow:hidden}
+#calendar .team-calendar.duration-hour-grid>.duration-end,#calendar .team-calendar.duration-hour-grid>.duration-end-cell{display:none!important}
 #calendar .team-calendar.duration-hour-grid[data-density="tight"]>.duration-event[data-appointment-id] small{display:none!important}
 #calendar .team-calendar.duration-hour-grid[data-density="tight"]>.duration-event[data-appointment-id] strong{font-size:8px;line-height:1}
 #calendar .team-calendar.duration-hour-grid[data-density="tight"]>.duration-event[data-appointment-id] .calendar-price{font-size:7px}

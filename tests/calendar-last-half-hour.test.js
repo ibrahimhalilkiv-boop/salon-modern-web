@@ -33,13 +33,14 @@ for(const cell of cells){
   assert.match(cell[0],/\/ span 2/,'Last half-hours use the same two-row height');
   assert.match(cell[0],/onclick="openSlotChoice/,'Last half-hours open the appointment choice');
 }
-assert.match(target.innerHTML,/class="duration-time duration-end"[^>]*>23\.30<\/div>/,'The calendar ends at its final selectable time');
+assert.match(target.innerHTML,/class="duration-time"[^>]*>23\.00<\/div>/,'The last hour has its ordinary full-hour label');
 assert.match(target.innerHTML,/data-calendar-time="23:30"/);
 selectedDate='2027-03-15';
 sandbox.overrides.clear();
 sandbox.settings.close=1200;
 sandbox.renderCalendar();
-assert.match(target.innerHTML,/data-calendar-time="20:00"[^>]*onclick="openSlotChoice/);
-assert.match(target.innerHTML,/data-calendar-time="20:30"[^>]*onclick="openSlotChoice/);
-assert.match(target.innerHTML,/class="duration-time duration-end"[^>]*>20\.30<\/div>/);
+assert.match(target.innerHTML,/data-calendar-time="19:00"[^>]*onclick="openSlotChoice/);
+assert.match(target.innerHTML,/data-calendar-time="19:30"[^>]*onclick="openSlotChoice/);
+assert.doesNotMatch(target.innerHTML,/data-calendar-time="20:00"/);
+assert.match(target.innerHTML,/class="duration-time"[^>]*>19\.00<\/div>/);
 console.log('PASS 23:00 and 23:30 calendar cells remain clickable before the 24:00 boundary');

@@ -4,7 +4,7 @@
 // This changes only the visible grid, not appointment validation or permissions.
 var normal={default_open_time:'09:00',default_close_time:'19:00'};
 var dayOverride=null,overrideDate='',lastFetch=0,lastFetchedDate='',fetchingDate='',requestId=0;
-var FIRST=8*60,LAST=24*60,CLOSING_ROW=22;
+var FIRST=8*60,LAST=24*60,CLOSING_ROW=0;
 
 function actor(){return typeof currentUser==='undefined'?null:currentUser}
 function selectedDate(){return typeof selectedTeamDate==='function'?selectedTeamDate():''}
@@ -30,7 +30,7 @@ function rangeFor(date){
   if(!Number.isFinite(start))start=9*60;
   if(!Number.isFinite(end))end=19*60;
   if(override&&override.is_closed)end=start+60;
-  else end=Math.min(LAST,end+60); // Keep both half-hours of the selected closing hour bookable.
+  else if(end===23*60+30)end=LAST; // A 23:30 setting is the final selectable slot before midnight.
   if(end<=start)end=start+60;
   relevantAppointments(date).forEach(function(item){
     var at=minute(item.time);
@@ -96,7 +96,7 @@ function apply(){
   if(before)rows.push('repeat('+before+',0px)');
   rows.push('repeat('+slots+',minmax(0,1fr))');
   if(after)rows.push('repeat('+after+',0px)');
-  // Reserve space for the closing label inside the viewport; it is not a bookable slot.
+  // The grid ends after its last slot; the final hour uses the ordinary hour label.
   rows.push(CLOSING_ROW+'px');
   grid.dataset.workingHours='1';
   grid.style.setProperty('grid-template-rows',rows.join(' '),'important');
@@ -116,7 +116,7 @@ function apply(){
     node.style.display=value>=range.start&&value<range.end?'':'none';
   });
   var end=grid.querySelector('.duration-end');
-  if(end){var lastSlot=formatMinute(Math.max(range.start,range.end-30));end.textContent=lastSlot;end.setAttribute('aria-label','Son randevu saati '+lastSlot)}
+  if(end){end.textContent='';end.setAttribute('aria-hidden','true')}
   grid.querySelectorAll('.current-time-line').forEach(function(node){node.remove()});
   var nowParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),parts={};
   nowParts.forEach(function(part){parts[part.type]=part.value});
@@ -152,8 +152,7 @@ function refresh(){
 }
 var style=document.createElement('style');
 style.textContent='#calendar .team-calendar.duration-hour-grid.single[data-working-hours="1"]{min-width:0!important;width:100%!important}'+
-  '#calendar .team-calendar.duration-hour-grid[data-working-hours="1"]>.duration-end-cell{min-height:22px!important;height:22px!important;padding:0!important;box-sizing:border-box!important;border-top:1px solid #ded8cd!important;overflow:hidden!important}'+
-  '#calendar .team-calendar.duration-hour-grid[data-working-hours="1"]>.duration-end{min-height:22px!important;height:22px!important;box-sizing:border-box!important;padding:3px 2px!important;border-top:1px solid #ded8cd!important;overflow:visible!important;white-space:nowrap;font-size:11px!important;line-height:15px!important}';
+  '#calendar .team-calendar.duration-hour-grid[data-working-hours="1"]>.duration-end-cell,#calendar .team-calendar.duration-hour-grid[data-working-hours="1"]>.duration-end{display:none!important}';
 document.head.appendChild(style);
 var previousRender=window.renderCalendar;
 if(typeof previousRender==='function')window.renderCalendar=function(){
