@@ -8,13 +8,14 @@ async function run() {
   try {
     for (const width of [1280, 360]) {
       const page = await browser.newPage({ viewport: { width, height: 820 } });
-      await page.setContent(`<main id="app"><section id="home" class="page active"><div class="phase2-home-top"><h1>Home</h1></div></section><section id="admin" class="page"><div id="adminControls"><div class="user-tools">Legacy staff</div><div class="section"><h2>Legacy staff</h2></div><div id="usersList"></div><div id="closedSlotAdminArea">Legacy closed slots</div></div></section></main><div id="drawerLayer"><div class="drawer"><button onclick="drawerPage('team')">Old team</button><button onclick="drawerPage('statistics')">Old reports</button><button onclick="drawerPage('admin')">Account</button></div></div>`);
+      await page.setContent(`<main id="app"><section id="home" class="page active"><div class="phase2-home-top"><h1>Home</h1></div></section><section id="admin" class="page"><div id="adminControls"><div class="user-tools">Legacy staff</div><div class="section"><h2>Legacy staff</h2></div><div id="usersList"></div><div id="closedSlotAdminArea">Legacy closed slots</div></div></section></main><div id="drawerLayer"><div class="drawer"><button onclick="drawerPage('team')">Old team</button><button onclick="drawerPage('statistics')">Old reports</button><button id="drawerSmartAnalysis">Smart analysis</button><button id="drawerBookingRequests">Booking requests</button><button onclick="drawerPage('admin')">Account</button><hr class="drawer-separator"><button id="drawerLogout">Logout</button></div></div>`);
       await page.addStyleTag({ content: '.page{display:none}.page.active{display:block}.drawer{display:flex;flex-direction:column}.drawer button{display:block}' + fs.readFileSync('salon-management-2.5.0.css', 'utf8') });
       await page.evaluate(() => {
         window.currentUser = { id: 'm1', role: 'yonetici', name: 'Manager' };
         window.remoteSchedule = (date, time) => `${date}T${time}:00+03:00`;
         window.showPage = (id) => { document.querySelectorAll('.page').forEach((node) => node.classList.toggle('active', node.id === id)); };
         window.showAppToast = () => {};
+        window.openPasswordModal = () => { window.passwordOpened = true; };
         window.renderUsers = () => {
           let area = document.getElementById('serviceAdminArea');
           if (!area) { area = document.createElement('div'); area.id = 'serviceAdminArea'; document.getElementById('adminControls').appendChild(area); }
@@ -54,7 +55,12 @@ async function run() {
       }
       assert.equal(await page.locator('#managementMenuReports, #managementMenuNotifications').count(), 0);
       assert.equal(await page.locator('#managementMenuStaff, #managementMenuServices').count(), 2);
-      assert.deepEqual(await page.locator('#drawerLayer .drawer > button').evaluateAll((nodes) => nodes.filter((node) => node.id.startsWith('managementMenu')).map((node) => node.id)), ['managementMenuSettings', 'managementMenuServices', 'managementMenuStaff']);
+      assert.equal(await page.locator('#drawerLayer [onclick="drawerPage(\'admin\')"]').count(), 0);
+      assert.equal(await page.locator('#managementMenuPassword').count(), 1);
+      assert.deepEqual(await page.locator('#drawerLayer .drawer > button').evaluateAll((nodes) => nodes.slice(-6).map((node) => node.id)), ['managementMenuServices', 'managementMenuStaff', 'managementMenuPassword', 'drawerSmartAnalysis', 'drawerBookingRequests', 'drawerLogout']);
+      await page.locator('#managementMenuPassword').click();
+      assert.equal(await page.evaluate(() => window.passwordOpened), true);
+      assert.deepEqual(await page.locator('#drawerLayer .drawer > button').evaluateAll((nodes) => nodes.filter((node) => node.id.startsWith('managementMenu')).map((node) => node.id)), ['managementMenuSettings', 'managementMenuServices', 'managementMenuStaff', 'managementMenuPassword']);
       assert.equal(await page.locator('#managementMenuSettings').isVisible(), true);
       assert.equal(await page.locator('#adminControls > .section').isVisible(), false);
       assert.equal(await page.locator('#closedSlotAdminArea').isVisible(), false);

@@ -67,14 +67,28 @@
     existingStaff?.remove();
     existingReports?.remove();
     ['managementMenuReports', 'managementMenuNotifications'].forEach((id) => page(id)?.remove());
-    const anchor = account || drawer.lastChild;
+    const logout = page('drawerLogout');
+    const logoutDivider = logout?.previousElementSibling?.matches('hr.drawer-separator') ? logout.previousElementSibling : null;
+    const anchor = logoutDivider || logout || account || null;
     drawer.insertBefore(menuButton('managementMenuSettings', '⚙   Salon Ayarları', pageIds.settings), anchor);
     page('managementMenuSettings').hidden = !manager();
-    if (account) account.textContent = '♙   Hesabım';
+    account?.remove();
     const services = menuButton('managementMenuServices', '✦   Hizmetler', pageIds.services);
     const staff = menuButton('managementMenuStaff', '♙   Çalışanlar', pageIds.staff);
     page('managementMenuSettings').after(services, staff);
     services.hidden = staff.hidden = !manager();
+    let password = page('managementMenuPassword');
+    if (!password) {
+      password = document.createElement('button');
+      password.id = 'managementMenuPassword'; password.type = 'button'; password.className = 'menu-item management-menu-item';
+      password.textContent = '⌑   Şifre değiştir';
+      password.addEventListener('click', () => { window.closeDrawer?.(); window.openPasswordModal?.(); });
+    }
+    staff.after(password);
+    for (const id of ['drawerSmartAnalysis', 'drawerBookingRequests']) {
+      const item = page(id);
+      if (item && item.parentElement === drawer) drawer.insertBefore(item, logoutDivider || logout || null);
+    }
     const home = document.querySelector('#home .phase2-home-top h1');
     if (home) home.textContent = 'Bugün';
   }
