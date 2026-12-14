@@ -90,7 +90,7 @@
     return result;
   };
   const organizationStyle = document.createElement('style');
-  organizationStyle.textContent = '#adminControls > .user-tools,#adminControls > .section,#adminControls > #usersList,#managementMenuServices[hidden],#managementMenuStaff[hidden]{display:none!important}';
+  organizationStyle.textContent = '#adminControls > .user-tools,#adminControls > .section,#adminControls > #usersList,#adminControls > #closedSlotAdminArea,#managementMenuServices[hidden],#managementMenuStaff[hidden]{display:none!important}';
   document.head.appendChild(organizationStyle);
 
   function selectedPerson() { return staffState.people.find((person) => person.id === staffState.selected); }
