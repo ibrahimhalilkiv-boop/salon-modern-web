@@ -65,16 +65,11 @@
     const account = drawer.querySelector("[onclick=\"drawerPage('admin')\"]");
     const existingStaff = drawer.querySelector("[onclick=\"drawerPage('team')\"]");
     const existingReports = drawer.querySelector("[onclick=\"drawerPage('statistics')\"]");
-    if (existingStaff) existingStaff.hidden = true;
-    if (existingReports) existingReports.hidden = true;
+    existingStaff?.remove();
+    existingReports?.remove();
+    ['managementMenuStaff', 'managementMenuReports', 'managementMenuNotifications'].forEach((id) => page(id)?.remove());
     const anchor = account || drawer.lastChild;
-    [menuButton('managementMenuStaff', '♙   Çalışanlar', pageIds.staff),
-      menuButton('managementMenuReports', '▥   Raporlar', pageIds.reports),
-      menuButton('managementMenuNotifications', '◉   Bildirimler', pageIds.notifications),
-      menuButton('managementMenuSettings', '⚙   Ayarlar', pageIds.settings)]
-      .forEach((button) => drawer.insertBefore(button, anchor));
-    page('managementMenuStaff').hidden = !manager();
-    page('managementMenuReports').hidden = !manager();
+    drawer.insertBefore(menuButton('managementMenuSettings', '⚙   Ayarlar', pageIds.settings), anchor);
     page('managementMenuSettings').hidden = !manager();
     if (account) account.textContent = '♙   Hesabım ve kullanıcılar';
     const home = document.querySelector('#home .phase2-home-top h1');

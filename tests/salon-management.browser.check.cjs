@@ -44,8 +44,8 @@ async function run() {
         await page.evaluate((target) => window.showPage(target), id);
         await page.locator(`#${id} .management-heading h1`).getByText(heading).waitFor();
       }
-      assert.equal(await page.locator('#managementMenuStaff').isVisible(), true);
-      assert.equal(await page.locator('#managementMenuNotifications').isVisible(), true);
+      assert.equal(await page.locator('#managementMenuStaff, #managementMenuReports, #managementMenuNotifications').count(), 0);
+      assert.equal(await page.locator('#managementMenuSettings').isVisible(), true);
       assert.equal(await page.locator('#managementNotifications .management-note').count(), 1);
       const widths = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));
       assert(widths.document <= widths.viewport + 2, `Management view overflows at ${width}px: ${JSON.stringify(widths)}`);
