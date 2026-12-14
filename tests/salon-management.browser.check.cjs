@@ -56,6 +56,7 @@ async function run() {
       assert.equal(await page.locator('#managementMenuStaff, #managementMenuServices').count(), 2);
       assert.deepEqual(await page.locator('#drawerLayer .drawer > button').evaluateAll((nodes) => nodes.slice(-2).map((node) => node.id)), ['managementMenuServices', 'managementMenuStaff']);
       assert.equal(await page.locator('#managementMenuSettings').isVisible(), true);
+      assert.equal(await page.locator('#adminControls > .section').isVisible(), false);
       await page.evaluate(() => window.showPage('managementServices'));
       assert.equal(await page.locator('#managementServicesContent #serviceAdminArea').textContent(), 'Kesim · 450 TL');
       assert.equal(await page.locator('#adminControls #serviceAdminArea').count(), 0);
