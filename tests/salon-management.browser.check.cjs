@@ -1,20 +1,25 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { chromium } = require(path.join(process.argv[2], 'playwright'));
+const { chromium } = require(path.join(process.argv[2], 'node_modules', 'playwright'));
 
 async function run() {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   try {
     for (const width of [1280, 360]) {
       const page = await browser.newPage({ viewport: { width, height: 820 } });
-      await page.setContent(`<main id="app"><section id="home" class="page active"><div class="phase2-home-top"><h1>Home</h1></div></section><section id="admin" class="page"></section></main><div id="drawerLayer"><div class="drawer"><button onclick="drawerPage('team')">Old team</button><button onclick="drawerPage('statistics')">Old reports</button><button onclick="drawerPage('admin')">Account</button></div></div>`);
+      await page.setContent(`<main id="app"><section id="home" class="page active"><div class="phase2-home-top"><h1>Home</h1></div></section><section id="admin" class="page"><div id="adminControls"><div class="user-tools">Legacy staff</div><div class="section"><h2>Legacy staff</h2></div><div id="usersList"></div></div></section></main><div id="drawerLayer"><div class="drawer"><button onclick="drawerPage('team')">Old team</button><button onclick="drawerPage('statistics')">Old reports</button><button onclick="drawerPage('admin')">Account</button></div></div>`);
       await page.addStyleTag({ content: '.page{display:none}.page.active{display:block}.drawer{display:flex;flex-direction:column}.drawer button{display:block}' + fs.readFileSync('salon-management-2.5.0.css', 'utf8') });
       await page.evaluate(() => {
         window.currentUser = { id: 'm1', role: 'yonetici', name: 'Manager' };
         window.remoteSchedule = (date, time) => `${date}T${time}:00+03:00`;
         window.showPage = (id) => { document.querySelectorAll('.page').forEach((node) => node.classList.toggle('active', node.id === id)); };
         window.showAppToast = () => {};
+        window.renderUsers = () => {
+          let area = document.getElementById('serviceAdminArea');
+          if (!area) { area = document.createElement('div'); area.id = 'serviceAdminArea'; document.getElementById('adminControls').appendChild(area); }
+          area.textContent = 'Kesim · 450 TL';
+        };
         const records = {
           profiles: [{ id: 'e1', username: 'worker', full_name: 'Worker', role: 'employee', active: true, commission_pct: 20, calendar_color: '#9c8062', contact_phone: '' }],
           services: [{ id: 's1', name: 'Kesim', active: true }],
@@ -43,16 +48,23 @@ async function run() {
         };
       });
       await page.addScriptTag({ content: fs.readFileSync('salon-management-2.5.0.js', 'utf8') });
-      for (const [id, heading] of [['managementStaff', 'Çalışanlar'], ['managementSettings', 'Ayarlar'], ['managementReports', 'Raporlar'], ['managementNotifications', 'Bildirimler']]) {
+      for (const [id, heading] of [['managementStaff', 'Çalışanlar'], ['managementServices', 'Hizmetler'], ['managementSettings', 'Salon Ayarları'], ['managementReports', 'Raporlar'], ['managementNotifications', 'Bildirimler']]) {
         await page.evaluate((target) => window.showPage(target), id);
         await page.locator(`#${id} .management-heading h1`).getByText(heading).waitFor();
       }
-      assert.equal(await page.locator('#managementMenuStaff, #managementMenuReports, #managementMenuNotifications').count(), 0);
+      assert.equal(await page.locator('#managementMenuReports, #managementMenuNotifications').count(), 0);
+      assert.equal(await page.locator('#managementMenuStaff, #managementMenuServices').count(), 2);
+      assert.deepEqual(await page.locator('#drawerLayer .drawer > button').evaluateAll((nodes) => nodes.slice(-2).map((node) => node.id)), ['managementMenuServices', 'managementMenuStaff']);
       assert.equal(await page.locator('#managementMenuSettings').isVisible(), true);
+      await page.evaluate(() => window.showPage('managementServices'));
+      assert.equal(await page.locator('#managementServicesContent #serviceAdminArea').textContent(), 'Kesim · 450 TL');
+      assert.equal(await page.locator('#adminControls #serviceAdminArea').count(), 0);
       assert.equal(await page.locator('#managementNotifications .management-note').count(), 1);
       await page.evaluate(() => window.showPage('managementStaff'));
       await page.locator('#managementProfileForm input[name="email"]').waitFor();
       assert.equal(await page.locator('#managementProfileForm input[name="email"]').inputValue(), 'worker@example.com');
+      await page.evaluate(() => window.showPage('managementSettings'));
+      assert.equal(await page.locator('#managementBookingForm input[name="open"], #managementBookingForm input[name="close"]').count(), 0);
       const widths = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));
       assert(widths.document <= widths.viewport + 2, `Management view overflows at ${width}px: ${JSON.stringify(widths)}`);
       await page.close();

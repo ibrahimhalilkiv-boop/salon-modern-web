@@ -32,6 +32,6 @@ const { chromium } = require(path.join(process.argv[2], 'node_modules', 'playwri
     await page.locator('#emailRecoveryForm button').click();
     await page.locator('#emailRecoveryPanel').waitFor({ state: 'detached' });
     assert.equal(await page.evaluate(() => calls.some(item => item.password === 'recovered123')), true);
-    console.log('Email login, password verification and recovery passed');
+    console.log('Email login and recovery passed');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -2,7 +2,7 @@
   'use strict';
   const db = window.salonDb;
   const labels = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
-  const pageIds = { staff: 'managementStaff', settings: 'managementSettings', reports: 'managementReports', notifications: 'managementNotifications' };
+  const pageIds = { staff: 'managementStaff', services: 'managementServices', settings: 'managementSettings', reports: 'managementReports', notifications: 'managementNotifications' };
   const staffState = { people: [], services: [], hours: [], assignments: [], closures: [], emails: {}, selected: '' };
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   const money = (value) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(Number(value || 0));
@@ -45,6 +45,7 @@
       app.appendChild(section);
     });
     page('managementStaffContent').innerHTML = header('Çalışanlar', 'Profil, hizmet, mesai ve izin yönetimi.') + '<div class="management-loading">Çalışanlar yükleniyor…</div>';
+    page('managementServicesContent').innerHTML = header('Hizmetler', 'Hizmet adları, süreleri ve ücretleri.');
     page('managementSettingsContent').innerHTML = header('Ayarlar', 'İşletme bilgileri ve randevu kuralları.') + '<div class="management-loading">Ayarlar yükleniyor…</div>';
     page('managementReportsContent').innerHTML = header('Raporlar', 'Randevu ve finans verilerini inceleyin.') + '<div class="management-loading">Raporlar yükleniyor…</div>';
     page('managementNotificationsContent').innerHTML = header('Bildirimler', 'Atamalar, değişiklikler ve hatırlatmalar.') + '<div class="management-loading">Bildirimler yükleniyor…</div>';
@@ -67,14 +68,32 @@
     const existingReports = drawer.querySelector("[onclick=\"drawerPage('statistics')\"]");
     existingStaff?.remove();
     existingReports?.remove();
-    ['managementMenuStaff', 'managementMenuReports', 'managementMenuNotifications'].forEach((id) => page(id)?.remove());
+    ['managementMenuReports', 'managementMenuNotifications'].forEach((id) => page(id)?.remove());
     const anchor = account || drawer.lastChild;
-    drawer.insertBefore(menuButton('managementMenuSettings', '⚙   Ayarlar', pageIds.settings), anchor);
+    drawer.insertBefore(menuButton('managementMenuSettings', '⚙   Salon Ayarları', pageIds.settings), anchor);
     page('managementMenuSettings').hidden = !manager();
-    if (account) account.textContent = '♙   Hesabım ve kullanıcılar';
+    if (account) account.textContent = '♙   Hesabım';
+    const services = menuButton('managementMenuServices', '✦   Hizmetler', pageIds.services);
+    const staff = menuButton('managementMenuStaff', '♙   Çalışanlar', pageIds.staff);
+    drawer.append(services, staff);
+    services.hidden = staff.hidden = !manager();
     const home = document.querySelector('#home .phase2-home-top h1');
     if (home) home.textContent = 'Bugün';
   }
+
+  function moveServices() {
+    const target = page('managementServicesContent'), area = page('serviceAdminArea');
+    if (target && area && area.parentElement !== target) target.appendChild(area);
+  }
+  const previousRenderUsers = window.renderUsers;
+  if (previousRenderUsers) window.renderUsers = function () {
+    const result = previousRenderUsers.apply(this, arguments);
+    moveServices();
+    return result;
+  };
+  const organizationStyle = document.createElement('style');
+  organizationStyle.textContent = '#adminControls > .user-tools,#adminControls > .section:first-of-type,#adminControls > #usersList,#managementMenuServices[hidden],#managementMenuStaff[hidden]{display:none!important}';
+  document.head.appendChild(organizationStyle);
 
   function selectedPerson() { return staffState.people.find((person) => person.id === staffState.selected); }
   function dayRows(day) {
@@ -176,14 +195,12 @@
   async function loadSettings() {
     if (!manager()) return;
     const settings = requireOk(await db.from('booking_settings').select('salon_name,salon_address,salon_phone,online_booking_enabled,default_open_time,default_close_time,instagram_url,google_maps_url,google_review_url,appointment_reminder_minutes').eq('id', true).single());
-    page('managementSettingsContent').innerHTML = header('Ayarlar', 'İşletme bilgileri ve randevu kuralları.') + `<div class="management-two-column"><form id="managementSettingsForm" class="management-panel management-form"><h2>İşletme bilgileri</h2><label>Salon adı<input name="name" value="${esc(settings.salon_name)}" required maxlength="100"></label><label>Adres<input name="address" value="${esc(settings.salon_address)}" maxlength="300"></label><label>Telefon<input name="phone" type="tel" value="${esc(settings.salon_phone)}" maxlength="30"></label><label>Instagram bağlantısı<input name="instagram" type="url" value="${esc(settings.instagram_url)}"></label><label>Harita bağlantısı<input name="maps" type="url" value="${esc(settings.google_maps_url)}"></label><label>Google yorum bağlantısı<input name="review" type="url" value="${esc(settings.google_review_url)}"></label><button class="management-primary">Bilgileri kaydet</button></form><form id="managementBookingForm" class="management-panel management-form"><h2>Online randevu</h2><label class="management-check"><input name="enabled" type="checkbox" ${settings.online_booking_enabled ? 'checked' : ''}>Online randevu açık</label><div class="management-fields"><label>Varsayılan açılış<input name="open" type="time" value="${esc(String(settings.default_open_time).slice(0, 5))}" required></label><label>Varsayılan kapanış<input name="close" type="time" value="${esc(String(settings.default_close_time).slice(0, 5))}" required></label></div><label>Randevu hatırlatması <small>(mevcut sistem kuralı)</small><input value="${Number(settings.appointment_reminder_minutes || 60)} dakika" readonly></label><button class="management-primary">Randevu ayarlarını kaydet</button><div class="management-links"><button type="button" data-management-link="admin">Tarihe özel saatler ve kullanıcılar ›</button><button type="button" data-management-link="pushSettings">Bildirim ayarları ›</button></div></form></div>`;
+    page('managementSettingsContent').innerHTML = header('Salon Ayarları', 'İşletme bilgileri ve çalışma saatleri.') + `<div class="management-two-column"><form id="managementSettingsForm" class="management-panel management-form"><h2>İşletme bilgileri</h2><label>Salon adı<input name="name" value="${esc(settings.salon_name)}" required maxlength="100"></label><label>Adres<input name="address" value="${esc(settings.salon_address)}" maxlength="300"></label><label>Telefon<input name="phone" type="tel" value="${esc(settings.salon_phone)}" maxlength="30"></label><label>Instagram bağlantısı<input name="instagram" type="url" value="${esc(settings.instagram_url)}"></label><label>Harita bağlantısı<input name="maps" type="url" value="${esc(settings.google_maps_url)}"></label><label>Google yorum bağlantısı<input name="review" type="url" value="${esc(settings.google_review_url)}"></label><button class="management-primary">Bilgileri kaydet</button></form><form id="managementBookingForm" class="management-panel management-form"><h2>Online randevu</h2><label class="management-check"><input name="enabled" type="checkbox" ${settings.online_booking_enabled ? 'checked' : ''}>Online randevu açık</label><label>Randevu hatırlatması <small>(mevcut sistem kuralı)</small><input value="${Number(settings.appointment_reminder_minutes || 60)} dakika" readonly></label><button class="management-primary">Randevu ayarlarını kaydet</button><div class="management-links"><button type="button" data-management-link="pushSettings">Bildirim ayarları ›</button></div></form></div>`;
   }
   async function saveSettings(form, booking) {
     const fields = new FormData(form); const update = booking ? {
-      online_booking_enabled: fields.has('enabled'), default_open_time: String(fields.get('open')),
-      default_close_time: String(fields.get('close')),
+      online_booking_enabled: fields.has('enabled'),
     } : { salon_name: String(fields.get('name')).trim(), salon_address: String(fields.get('address')).trim(), salon_phone: String(fields.get('phone')).trim(), instagram_url: String(fields.get('instagram')).trim(), google_maps_url: String(fields.get('maps')).trim(), google_review_url: String(fields.get('review')).trim() };
-    if (booking && update.default_open_time >= update.default_close_time) throw Error('Randevu saatlerini kontrol edin.');
     if (!booking && update.salon_name.length < 2) throw Error('Salon adını kontrol edin.');
     if (!booking && ![update.instagram_url, update.google_maps_url, update.google_review_url].every((url) => /^https:\/\//i.test(url))) throw Error('Bağlantılar https:// ile başlamalı.');
     requireOk(await db.from('booking_settings').update({ ...update, updated_at: new Date().toISOString(), updated_by: currentUser.id }).eq('id', true).select('id').single());
@@ -247,9 +264,10 @@
   installPages(); installMenu();
   const previousShowPage = window.showPage;
   window.showPage = function (id) {
-    if (manager() === false && [pageIds.staff, pageIds.settings, pageIds.reports].includes(id)) id = 'home';
+    if (manager() === false && [pageIds.staff, pageIds.services, pageIds.settings, pageIds.reports].includes(id)) id = 'home';
     const result = previousShowPage.call(this, id);
     if (id === pageIds.staff) loadStaff().catch((error) => toast('Çalışanlar yüklenemedi', error.message));
+    if (id === pageIds.services) { window.renderUsers?.(); moveServices(); }
     if (id === pageIds.settings) loadSettings().catch((error) => toast('Ayarlar yüklenemedi', error.message));
     if (id === pageIds.reports) loadReports().catch((error) => toast('Raporlar yüklenemedi', error.message));
     if (id === pageIds.notifications) loadNotifications().catch((error) => toast('Bildirimler yüklenemedi', error.message));
