@@ -29,7 +29,6 @@ function phase2DateAdd(date,days){
 function phase2Status(row){
   if(!row||Number(row.distinct_visit_days||0)<3||!Number(row.average_visit_days))return {key:'insufficient',label:'Yeterli veri yok',rank:0};
   var elapsed=phase2DayDiff(phase2Today(),row.last_visit_date),average=Number(row.average_visit_days),ratio=elapsed/average;
-  if(ratio>=1.75)return {key:'risk',label:'Kaybedilme Riski',rank:4};
   if(ratio>=1.25)return {key:'overdue',label:'Gecikti',rank:3};
   if(ratio>=1)return {key:'due',label:'Zamanı Geldi',rank:2};
   if(ratio>=0.75)return {key:'approaching',label:'Yaklaşıyor',rank:1};
@@ -78,7 +77,7 @@ function phase2TodayAppointments(){
 }
 function phase2FreeSlots(date){return window.SalonSmartTest&&SalonSmartTest.freeSlots?SalonSmartTest.freeSlots(date):[]}
 function phase2Actionable(includeApproaching){
-  var allowed=includeApproaching?['approaching','due','overdue','risk']:['due','overdue','risk'];
+  var allowed=includeApproaching?['approaching','due','overdue']:['due','overdue'];
   return phase2Rows().filter(function(row){return allowed.includes(row.status)});
 }
 function phase2GapSuggestions(limit){
@@ -105,7 +104,6 @@ function phase2SummaryMetrics(){
     approaching:rows.filter(function(row){return row.status==='approaching'}).length,
     due:rows.filter(function(row){return row.status==='due'}).length,
     overdue:rows.filter(function(row){return row.status==='overdue'}).length,
-    risk:rows.filter(function(row){return row.status==='risk'}).length,
     candidates:suggestions.reduce(function(sum,group){return sum+group.candidates.length},0),
     suggestions:suggestions
   };
@@ -121,10 +119,10 @@ function phase2SummaryHtml(){
   var m=phase2SummaryMetrics(),firstGap=m.gaps[0],name=currentUser&&currentUser.name?currentUser.name.split(' ')[0]:'';
   var title=(new Date().getHours()<12?'Günaydın':'İyi günler')+(phase2IsManager()?'':' '+name);
   var gapText=firstGap?safe(firstGap.employeeName)+' · '+safe(String(Math.floor(firstGap.start/60)).padStart(2,'0')+':'+String(firstGap.start%60).padStart(2,'0'))+'–'+safe(String(Math.floor(firstGap.end/60)).padStart(2,'0')+':'+String(firstGap.end%60).padStart(2,'0')):'Uygun boşluk yok';
-  return '<section class="phase2-card phase2-summary"><small>GÜNLÜK SALON ÖZETİ</small><h2>'+safe(title)+'</h2><div class="phase2-metrics"><div><strong>'+m.appointments+'</strong><span>Randevu</span></div><div><strong>'+m.due+'</strong><span>Zamanı gelen</span></div><div><strong>'+m.overdue+'</strong><span>Geciken</span></div><div><strong>'+m.risk+'</strong><span>Riskli</span></div></div><div class="phase2-gapline"><b>İlk boşluk</b><span>'+gapText+'</span></div><div class="phase2-occupancies">'+phase2OccupancyCards()+'</div></section>';
+  return '<section class="phase2-card phase2-summary"><small>GÜNLÜK SALON ÖZETİ</small><h2>'+safe(title)+'</h2><div class="phase2-metrics"><div><strong>'+m.appointments+'</strong><span>Randevu</span></div><div><strong>'+m.due+'</strong><span>Zamanı gelen</span></div><div><strong>'+m.overdue+'</strong><span>Geciken</span></div></div><div class="phase2-gapline"><b>İlk boşluk</b><span>'+gapText+'</span></div><div class="phase2-occupancies">'+phase2OccupancyCards()+'</div></section>';
 }
 function phase2AssistantHtml(){
-  return '<section class="phase2-card phase2-assistant"><small>MORİ</small><h2>İşletmenizin AI alanı</h2><p>Günlük durumu görün, Türkçe sohbet edin ve uyarılarınızı izleyin.</p><button type="button" class="save" onclick="showPage(\'salonAssistant\')">MORİ’yi aç</button></section>';
+  return '';
 }
 function phase2AttentionCards(rows,limit,withWhatsapp){
   return rows.slice(0,limit||20).map(function(row){
@@ -142,9 +140,8 @@ function phase2RenderHome(){
   var home=document.getElementById('home');if(!home||!currentUser)return;
   // Legacy renderers still update these hidden bindings after this page redraws.
   var legacyBindings=document.getElementById('legacyHomeBindings');
-  var metrics=phase2SummaryMetrics(),attention=phase2Actionable(false);
-  var roleShortcut=phase2IsManager()?'<button onclick="showPage(\'managedAppointments\')"><b>▤</b>Randevu Yönetimi</button>':'<button onclick="showPage(\'salonAssistant\')"><b>✦</b>MORİ</button>';
-  home.innerHTML='<div class="phase2-home"><div class="phase2-home-top"><button class="menu-button" onclick="toggleDrawer()" aria-label="Menüyü aç">☰</button><div><small>SALON MODERN</small><h1>Bugünün akışı</h1><p>Salonun bugünkü programı ve önemli işlemleri.</p></div></div>'+phase2SummaryHtml()+phase2AssistantHtml()+'<section class="phase2-card"><div class="phase2-section-title"><div><small>HIZLI İŞLEMLER</small><h2>Tek dokunuşla erişim</h2></div></div><div class="phase2-actions"><button onclick="openAppointmentModal(\'\',null,\'\')"><b>＋</b>Yeni Randevu</button><button class="phase2-calendar-shortcut" onclick="showPage(\'calendar\')"><b>📅</b>Takvim</button>'+roleShortcut+'<button onclick="showPage(\'statistics\')"><b>▥</b>İstatistikler</button></div></section>'+phase2MoneyCard()+'<section class="phase2-card"><div class="phase2-section-title"><div><small>AKILLI MÜŞTERİ UYARILARI</small><h2>Bugün ilgilenilecek müşteriler</h2></div>'+(phase2IsManager()?'<button onclick="showPage(\'recoveryCenter\')">Tümü ›</button>':'')+'</div><div class="phase2-countline">'+metrics.due+' zamanı gelen · '+metrics.overdue+' geciken · '+metrics.risk+' riskli</div>'+phase2AttentionCards(attention,6,false)+'</section></div>';
+  var roleShortcut=phase2IsManager()?'<button onclick="showPage(\'managedAppointments\')"><b>▤</b>Randevu Yönetimi</button>':'';
+  home.innerHTML='<div class="phase2-home"><div class="phase2-home-top"><button class="menu-button" onclick="toggleDrawer()" aria-label="Menüyü aç">☰</button><div><small>SALON MODERN</small><h1>Bugünün akışı</h1><p>Salonun bugünkü programı ve önemli işlemleri.</p></div></div>'+phase2SummaryHtml()+phase2AssistantHtml()+'<section class="phase2-card"><div class="phase2-section-title"><div><small>HIZLI İŞLEMLER</small><h2>Tek dokunuşla erişim</h2></div></div><div class="phase2-actions"><button onclick="openAppointmentModal(\'\',null,\'\')"><b>＋</b>Yeni Randevu</button><button class="phase2-calendar-shortcut" onclick="showPage(\'calendar\')"><b>📅</b>Takvim</button>'+roleShortcut+'<button onclick="showPage(\'statistics\')"><b>▥</b>İstatistikler</button></div></section>'+'</div>';
   if(legacyBindings)home.appendChild(legacyBindings);
 }
 

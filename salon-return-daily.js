@@ -26,7 +26,7 @@
     area.className = 'page';
     area.innerHTML =
       '<div class="content">' +
-      '<button class="back" type="button" id="returnDueBack">‹ Akıllı Müşteri Analizi</button>' +
+      '<button class="back" type="button" id="returnDueBack">‹ Takvim</button>' +
       '<h1 class="page-title">Tıraş süresi dolan müşteriler</h1>' +
       '<p class="return-due-help">Tamamlanan ziyaretlerine göre tıraş zamanı gelen ve gelecekte randevusu bulunmayan müşteriler.</p>' +
       '<div id="returnDueList"><div class="empty">Liste yükleniyor…</div></div>' +
@@ -34,7 +34,7 @@
       '</div>';
     var nav = app.querySelector('.nav');
     if (nav) app.insertBefore(area, nav); else app.appendChild(area);
-    area.querySelector('#returnDueBack').addEventListener('click', function () { showPage('smartAnalysis'); });
+    area.querySelector('#returnDueBack').addEventListener('click', function () { showPage('calendar'); });
     area.querySelector('#returnDueRefresh').addEventListener('click', load);
     area.addEventListener('click', function (event) {
       var button = event.target.closest('button[data-return-action]');
@@ -68,7 +68,7 @@
       target.innerHTML = '<div class="empty">Bu liste yalnızca hesabınız için yetkilendirilmiş yöneticiye açıktır.</div>';
       return;
     }
-    var label = { risk: 'Kaybedilme Riski', overdue: 'Gecikti', due: 'Zamanı Geldi' };
+    var label = { risk: 'Tıraş Süresi Doldu', overdue: 'Tıraş Süresi Doldu', due: 'Tıraş Zamanı Geldi' };
     target.innerHTML =
       '<div class="return-due-note"><strong>' + items.length + ' müşteri</strong> · En az 3 farklı ziyaret esas alınır. ' +
       (autoEnabled ? 'Otomatik geri çağırma açık; manuel WhatsApp işlemleri kapalı.' : 'Yalnızca tamamlanan ziyaretler esas alınır. İleti iznini doğrulamadan mesaj göndermeyin.') + '</div>' +
@@ -157,24 +157,10 @@
     var button = Array.from(document.querySelectorAll('#returnDueList [data-client]')).find(function (node) { return node.dataset.client === String(clientId); });
     if (button) button.closest('.return-due-item').scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
-  function analysisShortcut() {
-    if (!isOwner()) return;
-    var root = document.getElementById('smartAnalysis');
-    var heading = root && root.querySelector('.page-title');
-    if (!heading || document.getElementById('returnDueShortcut')) return;
-    var btn = document.createElement('button');
-    btn.id = 'returnDueShortcut'; btn.type = 'button'; btn.className = 'fab';
-    btn.textContent = 'Tıraş süresi dolan müşteriler ›';
-    btn.addEventListener('click', open);
-    heading.insertAdjacentElement('afterend', btn);
-  }
   var previousShowPage = window.showPage;
   window.showPage = function (id) {
     if (id === pageId) mount();
-    var result = previousShowPage.apply(this, arguments);
-    if (id === 'smartAnalysis') analysisShortcut();
-    return result;
+    return previousShowPage.apply(this, arguments);
   };
   window.SalonReturnDaily = { open: open, openClient: openClient, refresh: load };
-  analysisShortcut();
 })();

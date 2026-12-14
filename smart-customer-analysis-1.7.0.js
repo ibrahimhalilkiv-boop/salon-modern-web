@@ -295,13 +295,13 @@ function installSmartPages(){
   var app=document.getElementById('app'),nav=app&&app.querySelector('.nav'),analysis=document.getElementById('smartAnalysis');
   if(!analysis){analysis=document.createElement('section');analysis.id='smartAnalysis';analysis.className='page';analysis.innerHTML='<div class="content"><button class="back" onclick="showPage(\'calendar\')">‹ Takvim</button><h1 class="page-title">Akıllı Müşteri Analizi</h1><div id="smartAnalysisContent"></div></div>';if(nav)app.insertBefore(analysis,nav);else app.appendChild(analysis)}
   var drawer=document.querySelector('#drawerLayer .drawer'),stats=document.querySelector("[onclick=\"drawerPage('statistics')\"]");
-  if(drawer&&stats&&!document.getElementById('drawerSmartAnalysis')){var button=document.createElement('button');button.type='button';button.id='drawerSmartAnalysis';button.className='menu-item';button.textContent='◉   Akıllı Müşteri Analizi';button.onclick=function(){drawerPage('smartAnalysis')};stats.insertAdjacentElement('afterend',button)}document.getElementById('drawerSalonAssistant')?.remove();
+  if(drawer&&stats&&!document.getElementById('drawerSmartAnalysis')){var button=document.createElement('button');button.type='button';button.id='drawerSmartAnalysis';button.className='menu-item';button.textContent='◉   Akıllı Müşteri Analizi';stats.insertAdjacentElement('afterend',button)}
+  var analysisButton=document.getElementById('drawerSmartAnalysis');if(analysisButton)analysisButton.onclick=function(){closeDrawer();if(currentUser?.role==='yonetici'&&currentUser?.username==='halil.kiv'&&window.SalonReturnDaily?.open)window.SalonReturnDaily.open();else showPage('smartAnalysis')};
+  document.getElementById('drawerSalonAssistant')?.remove();
 }
 function renderSmartAnalysisPage(){
   var holder=document.getElementById('smartAnalysisContent');if(!holder||!currentUser)return;
-  if(smartSummaryState!=='ready'){holder.innerHTML='<div class="empty">'+safe(smartSummaryNotice())+'</div>';return}
-  var analyses=smartActionableAnalyses(false),groups=['overdue','due'];
-  holder.innerHTML='<div class="smart-analysis-intro"><strong>'+analyses.length+' müşterinin tıraş zamanı geldi veya geçti</strong><small>En az 3 farklı ziyaretin ortalaması kullanılır. Randevusu planlanmış müşteriler listelenmez.</small></div>'+groups.map(function(status){var items=analyses.filter(function(item){return item.status===status});return '<section class="smart-analysis-group"><div class="section"><h2>'+safe(SMART_STATUS[status].label)+'</h2><span class="role">'+items.length+'</span></div>'+(smartAttentionCards(items,100)||'<div class="empty">Bu durumda müşteri yok.</div>')+'</section>'}).join('');
+  holder.innerHTML='';
 }
 
 renderCustomerReturnAlerts=function(){
