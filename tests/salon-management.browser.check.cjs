@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require(path.join(process.argv[2], 'node_modules', 'playwright'));
+assert.match(fs.readFileSync('salon-modern.html', 'utf8'), /<button class="fab" onclick="openPasswordModal\(\)">Şifremi değiştir<\/button>/);
 
 async function run() {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -15,7 +16,6 @@ async function run() {
         window.remoteSchedule = (date, time) => `${date}T${time}:00+03:00`;
         window.showPage = (id) => { document.querySelectorAll('.page').forEach((node) => node.classList.toggle('active', node.id === id)); };
         window.showAppToast = () => {};
-        window.openPasswordModal = () => { window.passwordOpened = true; };
         window.renderUsers = () => {
           let area = document.getElementById('serviceAdminArea');
           if (!area) { area = document.createElement('div'); area.id = 'serviceAdminArea'; document.getElementById('adminControls').appendChild(area); }
@@ -56,11 +56,9 @@ async function run() {
       assert.equal(await page.locator('#managementMenuReports, #managementMenuNotifications').count(), 0);
       assert.equal(await page.locator('#managementMenuStaff, #managementMenuServices').count(), 2);
       assert.equal(await page.locator('#drawerLayer [onclick="drawerPage(\'admin\')"]').count(), 0);
-      assert.equal(await page.locator('#managementMenuPassword').count(), 1);
-      assert.deepEqual(await page.locator('#drawerLayer .drawer > button').evaluateAll((nodes) => nodes.slice(-6).map((node) => node.id)), ['managementMenuServices', 'managementMenuStaff', 'managementMenuPassword', 'drawerSmartAnalysis', 'drawerBookingRequests', 'drawerLogout']);
-      await page.locator('#managementMenuPassword').click();
-      assert.equal(await page.evaluate(() => window.passwordOpened), true);
-      assert.deepEqual(await page.locator('#drawerLayer .drawer > button').evaluateAll((nodes) => nodes.filter((node) => node.id.startsWith('managementMenu')).map((node) => node.id)), ['managementMenuSettings', 'managementMenuServices', 'managementMenuStaff', 'managementMenuPassword']);
+      assert.equal(await page.locator('#managementMenuPassword').count(), 0);
+      assert.deepEqual(await page.locator('#drawerLayer .drawer > button').evaluateAll((nodes) => nodes.slice(-5).map((node) => node.id)), ['managementMenuServices', 'managementMenuStaff', 'drawerSmartAnalysis', 'drawerBookingRequests', 'drawerLogout']);
+      assert.deepEqual(await page.locator('#drawerLayer .drawer > button').evaluateAll((nodes) => nodes.filter((node) => node.id.startsWith('managementMenu')).map((node) => node.id)), ['managementMenuSettings', 'managementMenuServices', 'managementMenuStaff']);
       assert.equal(await page.locator('#managementMenuSettings').isVisible(), true);
       await page.evaluate(() => window.showPage('admin'));
       assert.equal(await page.locator('#adminControls').isVisible(), false);

@@ -77,14 +77,7 @@
     const staff = menuButton('managementMenuStaff', '♙   Çalışanlar', pageIds.staff);
     page('managementMenuSettings').after(services, staff);
     services.hidden = staff.hidden = !manager();
-    let password = page('managementMenuPassword');
-    if (!password) {
-      password = document.createElement('button');
-      password.id = 'managementMenuPassword'; password.type = 'button'; password.className = 'menu-item management-menu-item';
-      password.textContent = '⌑   Şifre değiştir';
-      password.addEventListener('click', () => { window.closeDrawer?.(); window.openPasswordModal?.(); });
-    }
-    staff.after(password);
+    page('managementMenuPassword')?.remove();
     for (const id of ['drawerSmartAnalysis', 'drawerBookingRequests']) {
       const item = page(id);
       if (item && item.parentElement === drawer) drawer.insertBefore(item, logoutDivider || logout || null);
