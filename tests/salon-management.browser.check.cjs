@@ -57,7 +57,7 @@ async function run() {
       assert.equal(await page.locator('#managementMenuStaff, #managementMenuServices').count(), 2);
       assert.equal(await page.locator('#drawerLayer [onclick="drawerPage(\'admin\')"]').count(), 0);
       assert.equal(await page.locator('#managementMenuPassword').count(), 0);
-      assert.deepEqual(await page.locator('#drawerLayer .drawer > button').evaluateAll((nodes) => nodes.slice(-5).map((node) => node.id)), ['managementMenuServices', 'managementMenuStaff', 'drawerSmartAnalysis', 'drawerBookingRequests', 'drawerLogout']);
+      assert.deepEqual(await page.locator('#drawerLayer .drawer > button').evaluateAll((nodes) => nodes.slice(-6).map((node) => node.id)), ['drawerSmartAnalysis', 'drawerBookingRequests', 'managementMenuSettings', 'managementMenuServices', 'managementMenuStaff', 'drawerLogout']);
       assert.deepEqual(await page.locator('#drawerLayer .drawer > button').evaluateAll((nodes) => nodes.filter((node) => node.id.startsWith('managementMenu')).map((node) => node.id)), ['managementMenuSettings', 'managementMenuServices', 'managementMenuStaff']);
       assert.equal(await page.locator('#managementMenuSettings').isVisible(), true);
       await page.evaluate(() => window.showPage('admin'));

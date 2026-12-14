@@ -82,6 +82,9 @@
       const item = page(id);
       if (item && item.parentElement === drawer) drawer.insertBefore(item, logoutDivider || logout || null);
     }
+    for (const item of [page('managementMenuSettings'), services, staff]) {
+      drawer.insertBefore(item, logoutDivider || logout || null);
+    }
     const home = document.querySelector('#home .phase2-home-top h1');
     if (home) home.textContent = 'Bugün';
   }
