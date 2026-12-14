@@ -46,13 +46,13 @@ Deno.serve(async (req) => {
   }
 
   if (body.action === "create") {
-    const username = normalizeUsername(body.username);
+    const username = `member.${crypto.randomUUID().slice(0, 12)}`;
     const email = String(body.email ?? "").trim().toLowerCase();
     const fullName = String(body.full_name ?? "").trim();
     const password = String(body.password ?? "");
     const role = validRole(body.role);
     const commission = Number(body.commission_pct ?? 0);
-    if (!username || (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith("@salon-modern.local"))) || fullName.length < 2 || fullName.length > 100 || password.length < 8 || !role || commission < 0 || commission > 100) {
+    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith("@salon-modern.local") || fullName.length < 2 || fullName.length > 100 || password.length < 8 || !role || commission < 0 || commission > 100) {
       return reply({ error: "Ad, kullanÄ±cÄ± adÄ± ve en az 8 karakterlik ÅŸifreyi kontrol edin." }, 400);
     }
     const { data: existing } = await admin.from("profiles").select("id,active,deleted_at").eq("username", username).maybeSingle();
@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
       return reply({ member: restored.data, restored: true });
     }
     const created = await admin.auth.admin.createUser({
-      email: email || `${username}@salon-modern.local`, password, email_confirm: true,
+      email, password, email_confirm: true,
       user_metadata: { username, full_name: fullName },
     });
     if (created.error || !created.data.user) {

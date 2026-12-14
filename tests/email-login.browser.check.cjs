@@ -12,13 +12,13 @@ const { chromium } = require(path.join(process.argv[2], 'node_modules', 'playwri
     await page.goto('https://fixture.test/');
     await page.fill('#loginUsername', 'OWNER@EXAMPLE.COM');
     await page.fill('#loginPassword', 'secret123');
-    await page.locator('#loginForm button').click();
+    await page.locator('#loginForm button.save').click();
     assert.equal(await page.evaluate(() => calls[0].email), 'owner@example.com');
     assert.equal(await page.evaluate(() => localStorage.getItem('salonModernRememberSessionV1')), 'false');
-    await page.fill('#loginUsername', 'mehmet.safakoglu');
+    await page.fill('#loginUsername', 'mehmet@example.com');
     await page.locator('#loginRemember').check();
-    await page.locator('#loginForm button').click();
-    assert.equal(await page.evaluate(() => calls[1].email), 'mehmet.safakoglu@salon-modern.local');
+    await page.locator('#loginForm button.save').click();
+    assert.equal(await page.evaluate(() => calls[1].email), 'mehmet@example.com');
     assert.equal(await page.evaluate(() => localStorage.getItem('salonModernRememberSessionV1')), 'true');
     await page.fill('#oldPassword', 'wrong');
     await page.fill('#newPassword', 'newsecret123');
@@ -27,6 +27,11 @@ const { chromium } = require(path.join(process.argv[2], 'node_modules', 'playwri
     await page.fill('#oldPassword', 'secret123');
     await page.locator('#passwordForm button').click();
     assert.equal(await page.evaluate(() => calls.some(item => item.password === 'newsecret123')), true);
-    console.log('Email and legacy login, password verification passed');
+    await page.evaluate(() => { history.replaceState(null, '', '#access_token=test&refresh_token=refresh&type=recovery'); window.salonDb.auth.setSession = async () => ({ error: null }); window.salonDb.auth.signOut = async () => ({}); return window.startRemoteApp(); });
+    await page.locator('#emailRecoveryPassword').fill('recovered123');
+    await page.locator('#emailRecoveryForm button').click();
+    await page.locator('#emailRecoveryPanel').waitFor({ state: 'detached' });
+    assert.equal(await page.evaluate(() => calls.some(item => item.password === 'recovered123')), true);
+    console.log('Email login, password verification and recovery passed');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

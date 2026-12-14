@@ -30,6 +30,7 @@ async function run() {
             const chain = {
               select() { return chain; }, eq(field, value) { rows = rows.filter((row) => row[field] === value); return chain; },
               neq(field, value) { rows = rows.filter((row) => row[field] !== value); return chain; },
+              is() { return chain; },
               gte() { return chain; }, order() { return chain; }, limit() { return chain; },
               single() { return Promise.resolve({ data: rows[0], error: null }); },
               then(resolve) { return Promise.resolve({ data: rows, error: null }).then(resolve); },
@@ -37,6 +38,8 @@ async function run() {
             return chain;
           },
           rpc() { return Promise.resolve({ data: { finance: {}, appointmentTotal: 1, staff: [{ id: 'e1', name: 'Worker', bookedMinutes: 60, capacityMinutes: 540, appointmentCount: 1 }], statuses: [], services: [] }, error: null }); },
+          auth: { getSession: async () => ({ data: { session: { access_token: 'test' } }, error: null }) },
+          functions: { invoke: async (_, options) => ({ data: options.body.action === 'list_emails' ? { members: [{ id: 'e1', email: 'worker@example.com' }] } : { updated: true }, error: null }) },
         };
       });
       await page.addScriptTag({ content: fs.readFileSync('salon-management-2.5.0.js', 'utf8') });
@@ -47,6 +50,9 @@ async function run() {
       assert.equal(await page.locator('#managementMenuStaff, #managementMenuReports, #managementMenuNotifications').count(), 0);
       assert.equal(await page.locator('#managementMenuSettings').isVisible(), true);
       assert.equal(await page.locator('#managementNotifications .management-note').count(), 1);
+      await page.evaluate(() => window.showPage('managementStaff'));
+      await page.locator('#managementProfileForm input[name="email"]').waitFor();
+      assert.equal(await page.locator('#managementProfileForm input[name="email"]').inputValue(), 'worker@example.com');
       const widths = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));
       assert(widths.document <= widths.viewport + 2, `Management view overflows at ${width}px: ${JSON.stringify(widths)}`);
       await page.close();
