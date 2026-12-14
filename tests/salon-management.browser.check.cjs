@@ -8,7 +8,7 @@ async function run() {
   try {
     for (const width of [1280, 360]) {
       const page = await browser.newPage({ viewport: { width, height: 820 } });
-      await page.setContent(`<main id="app"><section id="home" class="page active"><div class="phase2-home-top"><h1>Home</h1></div></section><section id="admin" class="page"><div id="adminControls"><div class="user-tools">Legacy staff</div><div class="section"><h2>Legacy staff</h2></div><div id="usersList"></div><div id="closedSlotAdminArea">Legacy closed slots</div></div></section></main><div id="drawerLayer"><div class="drawer"><button onclick="drawerPage('team')">Old team</button><button onclick="drawerPage('statistics')">Old reports</button><button id="drawerSmartAnalysis">Smart analysis</button><button id="drawerBookingRequests">Booking requests</button><button onclick="drawerPage('admin')">Account</button><hr class="drawer-separator"><button id="drawerLogout">Logout</button></div></div>`);
+      await page.setContent(`<main id="app"><section id="home" class="page active"><div class="phase2-home-top"><h1>Home</h1></div></section><section id="admin" class="page"><div class="content"><h1 class="page-title">Hesabım</h1><div class="total"><strong id="accountName">Manager</strong><small id="accountRole">Yönetici</small></div><div id="adminControls"><div class="user-tools">Legacy staff</div><div class="section"><h2>Legacy staff</h2></div><div id="usersList"></div><div id="closedSlotAdminArea">Legacy closed slots</div></div></div></section></main><div id="drawerLayer"><div class="drawer"><button onclick="drawerPage('team')">Old team</button><button onclick="drawerPage('statistics')">Old reports</button><button id="drawerSmartAnalysis">Smart analysis</button><button id="drawerBookingRequests">Booking requests</button><button onclick="drawerPage('admin')">Account</button><hr class="drawer-separator"><button id="drawerLogout">Logout</button></div></div>`);
       await page.addStyleTag({ content: '.page{display:none}.page.active{display:block}.drawer{display:flex;flex-direction:column}.drawer button{display:block}' + fs.readFileSync('salon-management-2.5.0.css', 'utf8') });
       await page.evaluate(() => {
         window.currentUser = { id: 'm1', role: 'yonetici', name: 'Manager' };
@@ -44,7 +44,7 @@ async function run() {
             return chain;
           },
           rpc(name, args) { window.lastManagementRpc = { name, args }; return Promise.resolve({ data: name === 'save_staff_schedule' ? null : { finance: {}, appointmentTotal: 1, staff: [{ id: 'e1', name: 'Worker', bookedMinutes: 60, capacityMinutes: 540, appointmentCount: 1 }], statuses: [], services: [] }, error: null }); },
-          auth: { getSession: async () => ({ data: { session: { access_token: 'test' } }, error: null }) },
+          auth: { getSession: async () => ({ data: { session: { access_token: 'test' } }, error: null }), getUser: async () => ({ data: { user: { email: 'manager@example.com' } }, error: null }) },
           functions: { invoke: async (_, options) => ({ data: options.body.action === 'list_emails' ? { members: [{ id: 'e1', email: 'worker@example.com' }] } : { updated: true }, error: null }) },
         };
       });
@@ -62,7 +62,9 @@ async function run() {
       assert.equal(await page.evaluate(() => window.passwordOpened), true);
       assert.deepEqual(await page.locator('#drawerLayer .drawer > button').evaluateAll((nodes) => nodes.filter((node) => node.id.startsWith('managementMenu')).map((node) => node.id)), ['managementMenuSettings', 'managementMenuServices', 'managementMenuStaff', 'managementMenuPassword']);
       assert.equal(await page.locator('#managementMenuSettings').isVisible(), true);
-      assert.equal(await page.locator('#adminControls > .section').isVisible(), false);
+      await page.evaluate(() => window.showPage('admin'));
+      assert.equal(await page.locator('#adminControls').isVisible(), false);
+      await page.locator('#accountEmail').getByText('manager@example.com').waitFor();
       assert.equal(await page.locator('#closedSlotAdminArea').isVisible(), false);
       await page.evaluate(() => window.showPage('managementServices'));
       assert.equal(await page.locator('#managementServicesContent #serviceAdminArea').textContent(), 'Kesim · 450 TL');

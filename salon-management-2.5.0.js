@@ -104,8 +104,20 @@
     return result;
   };
   const organizationStyle = document.createElement('style');
-  organizationStyle.textContent = '#adminControls > .user-tools,#adminControls > .section,#adminControls > #usersList,#adminControls > #closedSlotAdminArea,#managementMenuServices[hidden],#managementMenuStaff[hidden]{display:none!important}';
+  organizationStyle.textContent = '#admin #adminControls,#managementMenuServices[hidden],#managementMenuStaff[hidden]{display:none!important}';
   document.head.appendChild(organizationStyle);
+
+  async function renderAccount() {
+    const card = document.querySelector('#admin .total');
+    if (!card) return;
+    let email = page('accountEmail');
+    if (!email) { email = document.createElement('small'); email.id = 'accountEmail'; card.appendChild(email); }
+    email.textContent = 'E-posta yükleniyor…';
+    try {
+      const result = await db.auth.getUser();
+      email.textContent = result.data?.user?.email || 'E-posta tanımlı değil';
+    } catch (_) { email.textContent = 'E-posta alınamadı'; }
+  }
 
   function selectedPerson() { return staffState.people.find((person) => person.id === staffState.selected); }
   function renderStaff() {
@@ -272,6 +284,7 @@
     if (id === pageIds.settings) loadSettings().catch((error) => toast('Ayarlar yüklenemedi', error.message));
     if (id === pageIds.reports) loadReports().catch((error) => toast('Raporlar yüklenemedi', error.message));
     if (id === pageIds.notifications) loadNotifications().catch((error) => toast('Bildirimler yüklenemedi', error.message));
+    if (id === 'admin') renderAccount();
     installMenu(); return result;
   };
   const previousEnterApp = window.enterApp;
