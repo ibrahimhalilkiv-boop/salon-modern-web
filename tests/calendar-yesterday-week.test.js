@@ -14,9 +14,10 @@ const mock={
   Date,Intl,
   teamCalendarMode:'week',
   selectedTeamDate:()=> '2026-11-01',
-  salonCalendarEarliestDay:()=> '2026-10-31',
+  salonCalendarEarliestDay:()=> '2026-10-25',
   all:()=> [
-    {id:'OLD_OCT30',when:'2026-10-30',time:'10:00'},
+    {id:'OLD_OCT24',when:'2026-10-24',time:'10:00'},
+    {id:'IN_WEEK_OCT30',when:'2026-10-30',time:'10:00'},
     {id:'YESTERDAY_OCT31',when:'2026-10-31',time:'10:30'},
     {id:'TODAY_NOV1',when:'2026-11-01',time:'11:00'}
   ],
@@ -28,16 +29,18 @@ vm.createContext(mock);
 vm.runInContext(smart.slice(weekStart,smart.indexOf('function decorate(target){',weekStart)),mock);
 const target={innerHTML:''};
 mock.week(target);
-assert.match(target.innerHTML,/data-smart-day="2026-10-30" disabled/);
+assert.match(target.innerHTML,/data-smart-day="2026-10-30"/);
+assert.doesNotMatch(target.innerHTML,/data-smart-day="2026-10-30" disabled/);
 assert.match(target.innerHTML,/data-smart-day="2026-10-31"/);
 assert.doesNotMatch(target.innerHTML,/data-smart-day="2026-10-31" disabled/);
-assert.doesNotMatch(target.innerHTML,/OLD_OCT30/,'History beyond yesterday must not be shown');
+assert.doesNotMatch(target.innerHTML,/OLD_OCT24/,'History beyond seven days must not be shown');
+assert.match(target.innerHTML,/IN_WEEK_OCT30/,'The previous week remains visible');
 assert.match(target.innerHTML,/YESTERDAY_OCT31/,'Yesterday appointment visible');
 assert.match(target.innerHTML,/TODAY_NOV1/,'Today appointment visible');
 
 const selected=[];
 const days=[
-  {dataset:{smartDay:'2026-10-30'},disabled:false},
+  {dataset:{smartDay:'2026-10-24'},disabled:false},
   {dataset:{smartDay:'2026-10-31'},disabled:false},
   {dataset:{smartDay:'2026-11-01'},disabled:false}
 ];
@@ -56,7 +59,7 @@ vm.runInContext(smart.slice(bindStart,bindEnd),mock);
 mock.bind(controls);
 days[0].onclick();days[1].onclick();days[2].onclick();
 assert.deepEqual(selected,['2026-10-31','2026-11-01']);
-assert.match(html,/salon-calendar-smart\.js\?v=12/);
-assert.match(sw,/salon-calendar-smart\.js\?v=12/);
+assert.match(html,/salon-calendar-smart\.js\?v=13/);
+assert.match(sw,/salon-calendar-smart\.js\?v=13/);
 assert.match(sw,/salon-modern-shell-pwa-v\d+/);
-console.log('PASS smart week: yesterday is available, older days muted and unselectable; live calendar asset cached');
+console.log('PASS smart week: recent dates are available and older days are blocked');

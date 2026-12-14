@@ -1,7 +1,6 @@
 (function () {
   'use strict';
   const db = window.salonDb;
-  const labels = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
   const pageIds = { staff: 'managementStaff', services: 'managementServices', settings: 'managementSettings', reports: 'managementReports', notifications: 'managementNotifications' };
   const staffState = { people: [], services: [], hours: [], assignments: [], closures: [], emails: {}, selected: '' };
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -11,7 +10,6 @@
   const currentDate = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(new Date());
   const page = (id) => document.getElementById(id);
   const minutes = (clock) => { const parts = String(clock || '').split(':').map(Number); return parts[0] * 60 + parts[1]; };
-  const clock = (value) => `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
   const requireOk = (result) => { if (result.error) throw result.error; return result.data; };
   const header = (title, description) => `<div class="management-heading"><div><small>SALON MODERN</small><h1 class="page-title">${title}</h1><p>${description}</p></div></div>`;
 
@@ -44,7 +42,7 @@
       section.innerHTML = `<div class="content" id="${id}Content"></div>`;
       app.appendChild(section);
     });
-    page('managementStaffContent').innerHTML = header('Çalışanlar', 'Profil, hizmet, mesai ve izin yönetimi.') + '<div class="management-loading">Çalışanlar yükleniyor…</div>';
+    page('managementStaffContent').innerHTML = header('Çalışanlar', 'Profil, hizmet ve izin yönetimi.') + '<div class="management-loading">Çalışanlar yükleniyor…</div>';
     page('managementServicesContent').innerHTML = header('Hizmetler', 'Hizmet adları, süreleri ve ücretleri.');
     page('managementSettingsContent').innerHTML = header('Ayarlar', 'İşletme bilgileri ve randevu kuralları.') + '<div class="management-loading">Ayarlar yükleniyor…</div>';
     page('managementReportsContent').innerHTML = header('Raporlar', 'Randevu ve finans verilerini inceleyin.') + '<div class="management-loading">Raporlar yükleniyor…</div>';
@@ -75,7 +73,7 @@
     if (account) account.textContent = '♙   Hesabım';
     const services = menuButton('managementMenuServices', '✦   Hizmetler', pageIds.services);
     const staff = menuButton('managementMenuStaff', '♙   Çalışanlar', pageIds.staff);
-    drawer.append(services, staff);
+    page('managementMenuSettings').after(services, staff);
     services.hidden = staff.hidden = !manager();
     const home = document.querySelector('#home .phase2-home-top h1');
     if (home) home.textContent = 'Bugün';
@@ -96,17 +94,13 @@
   document.head.appendChild(organizationStyle);
 
   function selectedPerson() { return staffState.people.find((person) => person.id === staffState.selected); }
-  function dayRows(day) {
-    return staffState.hours.filter((row) => row.employee_id === staffState.selected && Number(row.weekday) === day).sort((a, b) => a.start_min - b.start_min);
-  }
   function renderStaff() {
     const holder = page('managementStaffContent'); if (!holder) return;
     const person = selectedPerson();
-    const directory = staffState.people.map((item) => `<button type="button" class="management-person ${item.id === staffState.selected ? 'selected' : ''}" data-person="${esc(item.id)}"><span class="management-avatar" style="background:${/^#[0-9a-f]{6}$/i.test(item.calendar_color || '') ? item.calendar_color : '#9c8062'}">${esc(item.full_name?.[0] || '?')}</span><span><strong>${esc(item.full_name)}</strong><small>${esc(item.role === 'manager' ? 'Yönetici' : 'Çalışan')} · ${item.active ? 'Aktif' : 'Pasif'}</small></span><span>›</span></button>`).join('');
-    const days = person ? [1, 2, 3, 4, 5, 6, 0].map((day) => { const rows = dayRows(day); return `<div class="management-day" data-weekday="${day}"><label class="management-check"><input type="checkbox" class="day-enabled" ${rows.length ? 'checked' : ''}>${labels[day]}</label><input aria-label="${labels[day]} başlangıç" class="day-start" type="time" value="${clock(rows[0]?.start_min ?? 510)}"><input aria-label="${labels[day]} bitiş" class="day-end" type="time" value="${clock(rows.at(-1)?.end_min ?? 1200)}"><label class="management-break">Mola <input aria-label="${labels[day]} mola başlangıcı" class="break-start" type="time" value="${rows.length > 1 ? clock(rows[0].end_min) : ''}">–<input aria-label="${labels[day]} mola bitişi" class="break-end" type="time" value="${rows.length > 1 ? clock(rows[1].start_min) : ''}"></label></div>`; }).join('') : '';
+    const directory = staffState.people.map((item) => `<button type="button" class="management-person ${item.id === staffState.selected ? 'selected' : ''}" data-person="${esc(item.id)}"><span class="management-avatar">${esc(item.full_name?.[0] || '?')}</span><span><strong>${esc(item.full_name)}</strong><small>${esc(item.role === 'manager' ? 'Yönetici' : 'Çalışan')} · ${item.active ? 'Aktif' : 'Pasif'}</small></span><span>›</span></button>`).join('');
     const services = person ? staffState.services.filter((item) => item.active).map((item) => `<label class="management-service"><input type="checkbox" value="${esc(item.id)}" ${staffState.assignments.some((row) => row.employee_id === person.id && row.service_id === item.id) ? 'checked' : ''}>${esc(item.name)}</label>`).join('') : '';
     const closures = person ? staffState.closures.filter((row) => row.employee_id === person.id).map((row) => `<div class="management-list-row"><span>${esc(new Date(row.starts_at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }))} – ${esc(new Date(row.ends_at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }))}<small>${esc(row.note || 'İzin / kapalı saat')}</small></span><button type="button" data-delete-closure="${esc(row.id)}">Kaldır</button></div>`).join('') : '';
-    holder.innerHTML = header('Çalışanlar', 'Profil, hizmet, mesai ve izin yönetimi.') + `<div class="management-toolbar"><button type="button" id="managementAddStaff" class="management-primary">＋ Çalışan ekle</button><button type="button" id="managementReloadStaff">Yenile</button></div><div class="management-two-column"><div class="management-panel"><h2>${staffState.people.length} çalışan</h2>${directory || '<p>Henüz çalışan yok.</p>'}</div><div class="management-panel management-detail">${person ? `<h2>${esc(person.full_name)}</h2><p>${esc(staffState.emails[person.id] || 'E-posta tanımlı değil')} · ${person.active ? 'Aktif' : 'Pasif'}</p><form id="managementProfileForm" class="management-form"><label>Ad soyad<input name="fullName" value="${esc(person.full_name)}" required></label><label>Telefon<input name="phone" type="tel" value="${esc(person.contact_phone || '')}"></label><div class="management-fields"><label>Rol<select name="role"><option value="employee" ${person.role === 'employee' ? 'selected' : ''}>Çalışan</option><option value="manager" ${person.role === 'manager' ? 'selected' : ''}>Yönetici</option></select></label><label>Prim yüzdesi<input name="commission" type="number" min="0" max="100" step="0.01" value="${Number(person.commission_pct || 0)}"></label><label>Takvim rengi<input name="color" type="color" value="${/^#[0-9a-f]{6}$/i.test(person.calendar_color || '') ? person.calendar_color : '#9c8062'}"></label></div><label>Yeni şifre <small>(değişmeyecekse boş bırakın)</small><input name="password" type="password" minlength="8"></label><label class="management-check"><input name="active" type="checkbox" ${person.active ? 'checked' : ''}>Hesap aktif</label><button class="management-primary">Profili kaydet</button></form><h3>Hizmetler</h3><form id="managementScheduleForm"><div class="management-service-grid">${services || '<p>Aktif hizmet yok.</p>'}</div><h3>Haftalık mesai</h3><div class="management-days">${days}</div><button class="management-primary">Hizmetleri ve mesaiyi kaydet</button></form><h3>İzin ve kapalı saatler</h3><div>${closures || '<p>Gelecek izin yok.</p>'}</div><form id="managementClosureForm" class="management-form"><label>Tarih<input name="date" type="date" min="${currentDate()}" required></label><div class="management-fields"><label>Başlangıç<input name="start" type="time" value="09:00" required></label><label>Bitiş<input name="end" type="time" value="18:00" required></label></div><label>Not<input name="note" maxlength="200" placeholder="İzin nedeni"></label><button>İzin / kapalı saat ekle</button></form>` : '<p>Detaylarını görmek için bir çalışan seçin.</p>'}</div></div>`;
+    holder.innerHTML = header('Çalışanlar', 'Profil, hizmet ve izin yönetimi.') + `<div class="management-toolbar"><button type="button" id="managementAddStaff" class="management-primary">＋ Çalışan ekle</button><button type="button" id="managementReloadStaff">Yenile</button></div><div class="management-two-column"><div class="management-panel"><h2>${staffState.people.length} çalışan</h2>${directory || '<p>Henüz çalışan yok.</p>'}</div><div class="management-panel management-detail">${person ? `<h2>${esc(person.full_name)}</h2><p>${esc(staffState.emails[person.id] || 'E-posta tanımlı değil')} · ${person.active ? 'Aktif' : 'Pasif'}</p><form id="managementProfileForm" class="management-form"><label>Ad soyad<input name="fullName" value="${esc(person.full_name)}" required></label><label>Telefon<input name="phone" type="tel" value="${esc(person.contact_phone || '')}"></label><div class="management-fields"><label>Rol<select name="role"><option value="employee" ${person.role === 'employee' ? 'selected' : ''}>Çalışan</option><option value="manager" ${person.role === 'manager' ? 'selected' : ''}>Yönetici</option></select></label><label>Prim yüzdesi<input name="commission" type="number" min="0" max="100" step="0.01" value="${Number(person.commission_pct || 0)}"></label></div><label>Yeni şifre <small>(değişmeyecekse boş bırakın)</small><input name="password" type="password" minlength="8"></label><label class="management-check"><input name="active" type="checkbox" ${person.active ? 'checked' : ''}>Hesap aktif</label><button class="management-primary">Profili kaydet</button></form><h3>Hizmetler</h3><form id="managementScheduleForm"><div class="management-service-grid">${services || '<p>Aktif hizmet yok.</p>'}</div><button class="management-primary">Hizmetleri kaydet</button></form><h3>İzin ve kapalı saatler</h3><div>${closures || '<p>Gelecek izin yok.</p>'}</div><form id="managementClosureForm" class="management-form"><label>Tarih<input name="date" type="date" min="${currentDate()}" required></label><div class="management-fields"><label>Başlangıç<input name="start" type="time" value="09:00" required></label><label>Bitiş<input name="end" type="time" value="18:00" required></label></div><label>Not<input name="note" maxlength="200" placeholder="İzin nedeni"></label><button>İzin / kapalı saat ekle</button></form>` : '<p>Detaylarını görmek için bir çalışan seçin.</p>'}</div></div>`;
     if (person) {
       holder.querySelector('#managementProfileForm input[name="phone"]')?.closest('label')?.insertAdjacentHTML('afterend',
         `<label>Giriş e-postası <small>(hesaba ait gerçek adres)</small><input name="email" type="email" autocomplete="off" required placeholder="ad@ornek.com" value="${esc(staffState.emails[person.id] || '')}"></label>`);
@@ -119,7 +113,7 @@
   async function loadStaff() {
     if (!manager()) return;
     const results = await Promise.all([
-      db.from('profiles').select('id,username,full_name,role,commission_pct,active,calendar_color,contact_phone').neq('username', 'salon.modern').is('deleted_at', null).order('full_name'),
+      db.from('profiles').select('id,username,full_name,role,commission_pct,active,contact_phone').neq('username', 'salon.modern').is('deleted_at', null).order('full_name'),
       db.from('services').select('id,name,active').order('name'), db.from('staff_work_hours').select('*'),
       db.from('staff_service_assignments').select('*'), db.from('closed_time_slots').select('id,employee_id,starts_at,ends_at,note').gte('ends_at', new Date().toISOString()).order('starts_at'),
     ]);
@@ -143,7 +137,7 @@
     const result = await db.functions.invoke('manage-salon-members', { headers: { Authorization: `Bearer ${session.access_token}` }, body: {
       action: 'update', id: person.id, full_name: String(fields.get('fullName')).trim(), role,
       commission_pct: Number(fields.get('commission')), active, password: String(fields.get('password') || ''),
-      contact_phone: String(fields.get('phone') || '').trim(), calendar_color: String(fields.get('color')),
+      contact_phone: String(fields.get('phone') || '').trim(),
     } });
     if (result.error || result.data?.error) throw Error(result.data?.error || result.error?.message || 'Profil kaydedilemedi.');
     if (email && email !== staffState.emails[person.id]) {
@@ -171,18 +165,11 @@
   }
   async function saveSchedule(form) {
     const person = selectedPerson(); if (!person) return;
-    const hours = [];
-    form.querySelectorAll('.management-day').forEach((row) => {
-      if (!row.querySelector('.day-enabled').checked) return;
-      const day = Number(row.dataset.weekday), start = minutes(row.querySelector('.day-start').value), end = minutes(row.querySelector('.day-end').value);
-      const breakStartText = row.querySelector('.break-start').value, breakEndText = row.querySelector('.break-end').value;
-      if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end || Boolean(breakStartText) !== Boolean(breakEndText)) throw Error(`${labels[day]} saatlerini kontrol edin.`);
-      if (breakStartText) { const b1 = minutes(breakStartText), b2 = minutes(breakEndText); if (!(start < b1 && b1 < b2 && b2 < end)) throw Error(`${labels[day]} mola saatlerini kontrol edin.`); hours.push({ weekday: day, startMin: start, endMin: b1 }, { weekday: day, startMin: b2, endMin: end }); }
-      else hours.push({ weekday: day, startMin: start, endMin: end });
-    });
+    const hours = staffState.hours.filter((row) => row.employee_id === person.id)
+      .map((row) => ({ weekday: Number(row.weekday), startMin: Number(row.start_min), endMin: Number(row.end_min) }));
     const services = Array.from(form.querySelectorAll('.management-service input:checked')).map((input) => input.value);
     requireOk(await db.rpc('save_staff_schedule', { p_employee: person.id, p_hours: hours, p_services: services }));
-    await loadStaff(); toast('Mesai kaydedildi', person.full_name);
+    await loadStaff(); toast('Hizmetler kaydedildi', person.full_name);
   }
   async function saveClosure(form) {
     const person = selectedPerson(); if (!person) return;

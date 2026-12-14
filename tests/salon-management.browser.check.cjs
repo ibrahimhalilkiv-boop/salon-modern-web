@@ -42,7 +42,7 @@ async function run() {
             };
             return chain;
           },
-          rpc() { return Promise.resolve({ data: { finance: {}, appointmentTotal: 1, staff: [{ id: 'e1', name: 'Worker', bookedMinutes: 60, capacityMinutes: 540, appointmentCount: 1 }], statuses: [], services: [] }, error: null }); },
+          rpc(name, args) { window.lastManagementRpc = { name, args }; return Promise.resolve({ data: name === 'save_staff_schedule' ? null : { finance: {}, appointmentTotal: 1, staff: [{ id: 'e1', name: 'Worker', bookedMinutes: 60, capacityMinutes: 540, appointmentCount: 1 }], statuses: [], services: [] }, error: null }); },
           auth: { getSession: async () => ({ data: { session: { access_token: 'test' } }, error: null }) },
           functions: { invoke: async (_, options) => ({ data: options.body.action === 'list_emails' ? { members: [{ id: 'e1', email: 'worker@example.com' }] } : { updated: true }, error: null }) },
         };
@@ -54,7 +54,7 @@ async function run() {
       }
       assert.equal(await page.locator('#managementMenuReports, #managementMenuNotifications').count(), 0);
       assert.equal(await page.locator('#managementMenuStaff, #managementMenuServices').count(), 2);
-      assert.deepEqual(await page.locator('#drawerLayer .drawer > button').evaluateAll((nodes) => nodes.slice(-2).map((node) => node.id)), ['managementMenuServices', 'managementMenuStaff']);
+      assert.deepEqual(await page.locator('#drawerLayer .drawer > button').evaluateAll((nodes) => nodes.filter((node) => node.id.startsWith('managementMenu')).map((node) => node.id)), ['managementMenuSettings', 'managementMenuServices', 'managementMenuStaff']);
       assert.equal(await page.locator('#managementMenuSettings').isVisible(), true);
       assert.equal(await page.locator('#adminControls > .section').isVisible(), false);
       await page.evaluate(() => window.showPage('managementServices'));
@@ -64,6 +64,12 @@ async function run() {
       await page.evaluate(() => window.showPage('managementStaff'));
       await page.locator('#managementProfileForm input[name="email"]').waitFor();
       assert.equal(await page.locator('#managementProfileForm input[name="email"]').inputValue(), 'worker@example.com');
+      assert.equal(await page.locator('#managementProfileForm input[name="color"], #managementStaff .management-days').count(), 0);
+      assert.equal(await page.locator('#managementStaff #managementClosureForm').count(), 1);
+      assert.equal(await page.locator('#managementStaff #managementScheduleForm .management-service input').count(), 1);
+      await page.locator('#managementScheduleForm button').click();
+      await page.waitForFunction(() => window.lastManagementRpc?.name === 'save_staff_schedule');
+      assert.deepEqual(await page.evaluate(() => window.lastManagementRpc.args.p_hours), [{ weekday: 1, startMin: 540, endMin: 1080 }]);
       await page.evaluate(() => window.showPage('managementSettings'));
       assert.equal(await page.locator('#managementBookingForm input[name="open"], #managementBookingForm input[name="close"]').count(), 0);
       const widths = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));

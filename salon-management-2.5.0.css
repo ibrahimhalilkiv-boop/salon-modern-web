@@ -23,7 +23,7 @@
 .management-person>span:nth-child(2){flex:1;min-width:0}
 .management-person strong,.management-note strong{display:block;font-size:14px;overflow-wrap:anywhere}
 .management-person small,.management-note small,.management-list-row small{display:block;color:var(--management-muted);font-size:12px;margin-top:3px}
-.management-avatar{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;font-weight:800;color:white}
+.management-avatar{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;font-weight:800;color:white;background:#9c8062}
 .management-form label,.management-filters label{display:block;font-weight:700;font-size:13px;color:#4b4843;margin-bottom:12px}
 .management-form input:not([type=checkbox]),.management-form select,.management-filters input,.management-filters select,.management-day input[type=time]{display:block;width:100%;min-height:43px;margin-top:6px;padding:8px 10px;background:white;border:1px solid #d8d2c9;border-radius:8px;color:#1d1c1a;font:500 14px Manrope,Arial,sans-serif}
 .management-form input[type=color]{padding:4px!important}
