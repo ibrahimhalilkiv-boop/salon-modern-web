@@ -34,20 +34,32 @@ Deno.serve(async (req) => {
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return reply({ error: "GeÃ§ersiz istek." }, 400); }
 
+  if (body.action === "list_emails") {
+    const profiles = await admin.from("profiles").select("id,username,full_name,role,active")
+      .is("deleted_at", null).neq("username", "salon.modern").order("full_name");
+    if (profiles.error) return reply({ error: "Personel listesi yüklenemedi." }, 500);
+    const users = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (users.error) return reply({ error: "Giriş adresleri yüklenemedi." }, 500);
+    const emailById = new Map((users.data.users || []).map((user) => [user.id, user.email || ""]));
+    return reply({ members: (profiles.data || []).map((person) => ({ ...person,
+      email: (emailById.get(person.id) || "").endsWith("@salon-modern.local") ? "" : emailById.get(person.id) || "" })) });
+  }
+
   if (body.action === "create") {
     const username = normalizeUsername(body.username);
+    const email = String(body.email ?? "").trim().toLowerCase();
     const fullName = String(body.full_name ?? "").trim();
     const password = String(body.password ?? "");
     const role = validRole(body.role);
     const commission = Number(body.commission_pct ?? 0);
-    if (!username || fullName.length < 2 || fullName.length > 100 || password.length < 8 || !role || commission < 0 || commission > 100) {
+    if (!username || (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith("@salon-modern.local"))) || fullName.length < 2 || fullName.length > 100 || password.length < 8 || !role || commission < 0 || commission > 100) {
       return reply({ error: "Ad, kullanÄ±cÄ± adÄ± ve en az 8 karakterlik ÅŸifreyi kontrol edin." }, 400);
     }
     const { data: existing } = await admin.from("profiles").select("id,active,deleted_at").eq("username", username).maybeSingle();
     if (existing?.active) return reply({ error: "Bu kullanÄ±cÄ± adÄ± zaten aktif bir Ã§alÄ±ÅŸana ait." }, 409);
     if (existing && !existing.active && !existing.deleted_at) {
       const authUpdate = await admin.auth.admin.updateUserById(existing.id, {
-        password, email_confirm: true, user_metadata: { username, full_name: fullName },
+        password, ...(email ? { email } : {}), email_confirm: true, user_metadata: { username, full_name: fullName },
       });
       if (authUpdate.error) return reply({ error: "Eski Ã§alÄ±ÅŸan hesabÄ± yeniden aÃ§Ä±lamadÄ±." }, 400);
       const restored = await admin.from("profiles").update({ full_name: fullName, role, commission_pct: commission, active: true })
@@ -56,7 +68,7 @@ Deno.serve(async (req) => {
       return reply({ member: restored.data, restored: true });
     }
     const created = await admin.auth.admin.createUser({
-      email: `${username}@salon-modern.local`, password, email_confirm: true,
+      email: email || `${username}@salon-modern.local`, password, email_confirm: true,
       user_metadata: { username, full_name: fullName },
     });
     if (created.error || !created.data.user) {
@@ -77,6 +89,14 @@ Deno.serve(async (req) => {
   const { data: target } = await admin.from("profiles").select("id,username,role,active,deleted_at").eq("id", id).maybeSingle();
   if (target?.deleted_at) return reply({ error: "Bu çalışan zaten kalıcı olarak silinmiş." }, 410);
   if (!target) return reply({ error: "KullanÄ±cÄ± bulunamadÄ±." }, 404);
+  if (body.action === "set_email") {
+    const email = String(body.email ?? "").trim().toLowerCase();
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith("@salon-modern.local"))
+      return reply({ error: "Geçerli ve erişilebilir bir e-posta adresi girin." }, 400);
+    const changed = await admin.auth.admin.updateUserById(id, { email, email_confirm: true });
+    if (changed.error) return reply({ error: changed.error.message || "E-posta güncellenemedi." }, 409);
+    return reply({ updated: true, email });
+  }
   if (body.action === "update") {
     const fullName = String(body.full_name ?? "").trim(), role = validRole(body.role);
     const commission = Number(body.commission_pct), active = Boolean(body.active), password = String(body.password ?? "");
