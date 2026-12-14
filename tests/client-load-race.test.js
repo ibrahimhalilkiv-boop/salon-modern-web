@@ -5,7 +5,7 @@ const source = fs.readFileSync('smart-customer-analysis-1.7.0.js', 'utf8');
 const pending = [];
 const ctx = vm.createContext({ currentUser: { id: 'first', role: 'yonetici' }, remoteClients: [], clients: [],
   salonDb: { from() {
-    const query = { select() { return this; }, eq() { return this; }, order() { return this; },
+    const query = { select() { return this; }, eq() { return this; }, is() { return this; }, order() { return this; },
       limit() { return this; }, gt() { return this; },
       then(resolve) { pending.push(resolve); } };
     return query;
@@ -26,9 +26,9 @@ const row = name => ({ id: name, full_name: name, phone: 'shared-phone' });
   await first;
   assert.equal(ctx.remoteClients.length, 0);
   assert.equal(ctx.smartLoadActiveClients(), second, 'Old completion must not clear new in-flight read');
-  pending[1]({ data: [row('B'), row('A')], error: null });
+  pending[1]({ data: [row('B'), { ...row('Deleted'), active: false }, { ...row('DeletedAt'), active: true, deleted_at: '2026-12-14T00:00:00Z' }, row('A')], error: null });
   await second;
-  assert.deepEqual(Array.from(ctx.remoteClients, r => r.id), ['A', 'B'], 'Shared phone must not merge clients');
+  assert.deepEqual(Array.from(ctx.remoteClients, r => r.id), ['A', 'B'], 'Shared phone must not merge clients and deleted clients must not appear');
   const old = ctx.smartLoadActiveClients(); await tick();
   const fresh = ctx.smartLoadActiveClients(true); await tick();
   pending[3]({ data: [row('new')], error: null }); await fresh;

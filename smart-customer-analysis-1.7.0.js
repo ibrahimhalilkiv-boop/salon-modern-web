@@ -44,7 +44,7 @@ var SMART_STATUS={
 };
 
 function smartClientById(id){
-  return remoteClients.find(function(client){return String(client.id)===String(id)&&client.active!==false});
+  return remoteClients.find(function(client){return String(client.id)===String(id)&&client.active!==false&&!client.deleted_at});
 }
 function smartClientAppointments(clientId){
   return appts.filter(function(item){return item.clientId&&String(item.clientId)===String(clientId)}).sort(function(a,b){return (appointmentDate(b)+'T'+b.time).localeCompare(appointmentDate(a)+'T'+a.time)});
@@ -103,7 +103,7 @@ remoteAppointment=function(item){
 
 uniqueRemoteClients=function(){
   var seen={};
-  return remoteClients.filter(function(client){var id=String(client.id||'');if(!id||client.active===false||seen[id])return false;seen[id]=true;return true});
+  return remoteClients.filter(function(client){var id=String(client.id||'');if(!id||client.active===false||client.deleted_at||seen[id])return false;seen[id]=true;return true});
 };
 clientForName=function(name){
   var key=customerNameKey(name),matches=uniqueRemoteClients().filter(function(client){return customerNameKey(client.full_name)===key});
@@ -185,13 +185,13 @@ function smartLoadActiveClients(force){
     for(;;){
       var result;
       if(currentUser.role==='yonetici'){
-        var query=salonDb.from('clients').select('id,full_name,phone,note,last_service_id,last_employee_id,last_appointment_at,active,created_by,updated_by,deleted_at,deleted_by,online_booking_blocked,online_booking_blocked_at').eq('active',true).order('id').limit(pageSize);
+        var query=salonDb.from('clients').select('id,full_name,phone,note,last_service_id,last_employee_id,last_appointment_at,active,created_by,updated_by,deleted_at,deleted_by,online_booking_blocked,online_booking_blocked_at').eq('active',true).is('deleted_at',null).order('id').limit(pageSize);
         if(cursor)query=query.gt('id',cursor);
         result=await query;
       }else result=await salonDb.rpc('staff_owned_clients',{p_after:cursor,p_limit:pageSize});
       if(result.error)throw result.error;
       if(!Array.isArray(result.data))throw new Error('Müşteri listesi eksik döndü.');
-      rows.push.apply(rows,result.data);
+      rows.push.apply(rows,result.data.filter(function(client){return client.active!==false&&!client.deleted_at}));
       if(result.data.length<pageSize)break;
       cursor=result.data[result.data.length-1].id;
     }
