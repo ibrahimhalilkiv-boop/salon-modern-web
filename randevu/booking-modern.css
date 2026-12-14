@@ -34,3 +34,10 @@ footer,footer a{color:#8b6e52}
 
 #businessContact{margin-bottom:10px;font-size:12px;color:var(--muted)}
 .slot small{overflow-wrap:anywhere}
+.slot-waitable{cursor:pointer;opacity:1;filter:none;border:1px dashed #a77736;background:#fff8eb;color:#744d21}
+.slot-waitable small{color:#744d21}
+.slot-waitable.selected{outline:2px solid #a77736}
+.waitlist-panel{margin-top:14px;padding:15px;border:1px solid #d4b77f;border-radius:14px;background:#fffaf0}
+.waitlist-panel p{margin:8px 0 12px;line-height:1.45}
+.waitlist-panel button{min-height:44px;border:0;border-radius:10px;padding:9px 14px;background:#3d3021;color:white;font:inherit;font-weight:700}
+.waitlist-panel button:disabled{opacity:.6}

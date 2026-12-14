@@ -254,6 +254,107 @@ async function createRequest(req: Request) {
   return reply(req, { requestNumber: inserted.data.id.slice(0, 8).toUpperCase(), statusToken: inserted.data.public_token, status: inserted.data.status }, 201)
 }
 
+async function createWaitlist(req: Request) {
+  const body = await req.json().catch(() => ({}))
+  const customerName = clean(body.customerName, 120)
+  const customerPhone = phone(body.customerPhone)
+  const serviceId = clean(body.serviceId, 80)
+  const employeeId = clean(body.employeeId, 80) || null
+  const date = clean(body.date, 10)
+  const time = clean(body.time, 5)
+  if (!normalizedCustomerName(customerName) || !customerPhone || !validUuid(serviceId) ||
+      (employeeId && !validUuid(employeeId)) || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time))
+    return reply(req, { error: 'Bekleme listesi bilgilerini kontrol edin.' }, 400)
+  const desiredAt = slotIso(date, time)
+  const desiredMs = Date.parse(desiredAt)
+  if (!Number.isFinite(desiredMs) || desiredMs <= Date.now() || desiredMs > Date.now() + 90 * 86400000)
+    return reply(req, { error: 'Gelecek 90 gün içinden bir saat seçin.' }, 400)
+  const service = (await onlineServices()).find(item => item.id === serviceId)
+  if (!service) return reply(req, { error: 'Hizmet bulunamadı.' }, 404)
+  const employees = await bookingEmployees(serviceId)
+  if (employeeId && !employees.some(item => item.id === employeeId))
+    return reply(req, { error: 'Bu hizmet için çalışan seçilemez.' }, 403)
+  const permission = await db.rpc('can_create_online_booking', { p_phone: customerPhone, p_name: customerName })
+  if (permission.error) throw permission.error
+  if (permission.data !== true) return reply(req, { error: CUSTOMER_CONTACT_MESSAGE }, 403)
+  const ip = (req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'unknown').split(',')[0].trim()
+  const ipHash = await sha256(`${ip}:${Deno.env.get('BOOKING_RATE_LIMIT_SALT') || SERVICE_ROLE_KEY}`)
+  const since = new Date(Date.now() - 30 * 60000).toISOString()
+  const [phoneCount, ipCount] = await Promise.all([
+    db.from('booking_waitlist').select('id', { count: 'exact', head: true }).eq('phone_normalized', customerPhone).gte('created_at', since),
+    db.from('booking_waitlist').select('id', { count: 'exact', head: true }).eq('request_ip_hash', ipHash).gte('created_at', since),
+  ])
+  if (phoneCount.error || ipCount.error) throw phoneCount.error || ipCount.error
+  if ((phoneCount.count || 0) >= 3 || (ipCount.count || 0) >= 10)
+    return reply(req, { error: 'Çok fazla talep gönderildi. Lütfen daha sonra deneyin.' }, 429)
+  const checkUrl = new URL(req.url)
+  checkUrl.searchParams.set('date', date)
+  checkUrl.searchParams.set('service', serviceId)
+  if (employeeId) checkUrl.searchParams.set('employee', employeeId)
+  const check = await availability(new Request(checkUrl, { headers: req.headers }), checkUrl)
+  const slots = await check.json()
+  if (!check.ok) return reply(req, { error: slots.error || 'Saat kontrol edilemedi.' }, check.status)
+  const selected = (slots.allSlots || []).find((item: { time: string, status: string }) => item.time === time)
+  if (!selected || selected.status !== 'busy') return reply(req, { error: 'Bu saat bekleme listesine uygun değil. Saatleri yenileyin.' }, 409)
+  const existing = await db.from('booking_waitlist').select('id').eq('phone_normalized', customerPhone)
+    .eq('service_id', serviceId).eq('desired_at', desiredAt).eq('status', 'waiting')
+    .filter('employee_id', employeeId ? 'eq' : 'is', employeeId || 'null').maybeSingle()
+  if (existing.error) throw existing.error
+  if (existing.data) return reply(req, { joined: true, alreadyJoined: true })
+  const inserted = await db.from('booking_waitlist').insert({ customer_name: customerName,
+    phone_normalized: customerPhone, service_id: serviceId, employee_id: employeeId,
+    desired_at: desiredAt, request_ip_hash: ipHash }).select('id').single()
+  if (inserted.error) {
+    if (inserted.error.code === '23505') return reply(req, { joined: true, alreadyJoined: true })
+    throw inserted.error
+  }
+  return reply(req, { joined: true }, 201)
+}
+
+async function adminWaitlist(req: Request) {
+  if (!await manager(req)) return reply(req, { error: 'Yönetici oturumu gerekli.' }, 401)
+  const result = await db.from('booking_waitlist').select('id,customer_name,phone_normalized,service_id,employee_id,desired_at,status,created_at,contacted_at,services(name),profiles(full_name)')
+    .order('desired_at', { ascending: true }).limit(250)
+  if (result.error) throw result.error
+  return reply(req, { entries: result.data || [] })
+}
+
+async function waitlistAvailability(req: Request, url: URL) {
+  if (!await manager(req)) return reply(req, { error: 'Yönetici oturumu gerekli.' }, 401)
+  const id = url.searchParams.get('id') || ''
+  if (!validUuid(id)) return reply(req, { error: 'Geçersiz kayıt.' }, 400)
+  const result = await db.from('booking_waitlist').select('service_id,employee_id,desired_at,status').eq('id', id).maybeSingle()
+  if (result.error) throw result.error
+  const entry = result.data
+  if (!entry || entry.status !== 'waiting') return reply(req, { error: 'Aktif kayıt bulunamadı.' }, 404)
+  if (Date.parse(entry.desired_at) <= Date.now()) return reply(req, { available: false })
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(entry.desired_at))
+  const part = (name: string) => parts.find(item => item.type === name)?.value || ''
+  const checkUrl = new URL(req.url)
+  checkUrl.searchParams.set('date', `${part('year')}-${part('month')}-${part('day')}`)
+  checkUrl.searchParams.set('service', entry.service_id)
+  if (entry.employee_id) checkUrl.searchParams.set('employee', entry.employee_id)
+  const check = await availability(new Request(checkUrl, { headers: req.headers }), checkUrl)
+  const data = await check.json()
+  if (!check.ok) return reply(req, { error: data.error || 'Müsaitlik kontrol edilemedi.' }, check.status)
+  return reply(req, { available: (data.slots || []).some((slot: { time: string, employeeIds: string[] }) =>
+    slot.time === `${part('hour')}:${part('minute')}` && (!entry.employee_id || slot.employeeIds.includes(entry.employee_id))) })
+}
+
+async function waitlistAction(req: Request) {
+  if (!await manager(req)) return reply(req, { error: 'Yönetici oturumu gerekli.' }, 401)
+  const body = await req.json().catch(() => ({}))
+  const id = clean(body.id, 80), status = clean(body.status, 20)
+  if (!validUuid(id) || !['contacted', 'closed'].includes(status)) return reply(req, { error: 'Geçersiz işlem.' }, 400)
+  const result = await db.from('booking_waitlist').update({ status,
+    contacted_at: status === 'contacted' ? new Date().toISOString() : null,
+    closed_at: status === 'closed' ? new Date().toISOString() : null })
+    .eq('id', id).eq('status', 'waiting').select('id').maybeSingle()
+  if (result.error) throw result.error
+  if (!result.data) return reply(req, { error: 'Kayıt artık beklemede değil.' }, 409)
+  return reply(req, { updated: true })
+}
+
 async function publicStatus(req: Request, token: string) {
   if (!validUuid(token)) return reply(req, { error: 'Geçersiz takip kodu.' }, 400)
   const row = await customerBooking(token)
@@ -382,7 +483,11 @@ Deno.serve(async (req) => {
     if (req.method === 'GET' && action === 'status') return await publicStatus(req, url.searchParams.get('token') || '')
     if (req.method === 'GET' && action === 'customer-availability') return await customerAvailability(req, url)
     if (req.method === 'GET' && action === 'admin-list') return await adminList(req)
+    if (req.method === 'GET' && action === 'admin-waitlist') return await adminWaitlist(req)
+    if (req.method === 'GET' && action === 'waitlist-availability') return await waitlistAvailability(req, url)
     if (req.method === 'POST' && action === 'create') return await createRequest(req)
+    if (req.method === 'POST' && action === 'waitlist-create') return await createWaitlist(req)
+    if (req.method === 'POST' && action === 'waitlist-update') return await waitlistAction(req)
     if (req.method === 'POST' && action === 'booking-identity') return await bookingIdentity(req)
     if (req.method === 'POST' && (action === 'customer-update' || action === 'customer-cancel')) return await customerAction(req, action === 'customer-update' ? 'update' : 'cancel')
     if (req.method === 'POST' && (action === 'approve' || action === 'reject' || action === 'update')) return await adminAction(req, action)
