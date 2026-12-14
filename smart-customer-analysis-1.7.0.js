@@ -37,9 +37,8 @@ async function smartRefreshSummaries(){
 }
 var SMART_STATUS={
   approaching:{label:'Yaklaşıyor',rank:1,className:'smart-approaching'},
-  due:{label:'Zamanı Geldi',rank:2,className:'smart-due'},
-  overdue:{label:'Gecikti',rank:3,className:'smart-overdue'},
-  risk:{label:'Kaybedilme Riski',rank:4,className:'smart-risk'},
+  due:{label:'Tıraş Zamanı Geldi',rank:2,className:'smart-due'},
+  overdue:{label:'Tıraş Süresi Doldu',rank:3,className:'smart-overdue'},
   insufficient:{label:'Henüz yeterli veri yok',rank:0,className:'smart-insufficient'},
   regular:{label:'Zamanı var',rank:0,className:'smart-regular'}
 };
@@ -73,8 +72,7 @@ function smartAnalysisForClient(client){
       average=Number(summary?.average_days||0),elapsed=last?smartDateDiff(smartToday(),last):null;
   if(count<3||average<1)return {client:client,enough:false,status:'insufficient',label:SMART_STATUS.insufficient.label,count:count,last:last,average:null,elapsed:elapsed,preferredEmployeeId:summary?.preferred_employee_id||null,visits:[]};
   var ratio=elapsed/average,status='regular';
-  if(ratio>=1.75)status='risk';
-  else if(ratio>=1.25)status='overdue';
+  if(ratio>=1.25)status='overdue';
   else if(ratio>=1)status='due';
   else if(ratio>=0.75)status='approaching';
   return {client:client,enough:true,status:status,label:SMART_STATUS[status].label,count:count,last:last,average:average,elapsed:elapsed,preferredEmployeeId:summary?.preferred_employee_id||null,visits:[]};
@@ -86,7 +84,7 @@ function smartAnalyses(){
   });
 }
 function smartActionableAnalyses(includeApproaching){
-  var allowed=includeApproaching?['approaching','due','overdue','risk']:['due','overdue','risk'];
+  var allowed=includeApproaching?['approaching','due','overdue']:['due','overdue'];
   var futureIds=new Set(),futurePhones=new Set(),now=Date.now();
   appts.forEach(function(item){
     if(item.status!=='confirmed'||Date.parse(item.scheduledAt||remoteSchedule(appointmentDate(item),item.time))<now)return;
@@ -273,12 +271,12 @@ function smartAttentionCards(items,limit){
 }
 function smartGreeting(){var hour=Math.floor(smartIstanbulMinutes()/60);return hour<12?'Günaydın':hour<18?'İyi günler':'İyi akşamlar'}
 function smartSummaryText(){
-  var today=smartDay(0),todayAppointments=appts.filter(function(item){return appointmentDate(item)===today&&item.status!=='cancelled'}),gaps=smartFreeSlots(today),analyses=smartActionableAnalyses(false),risk=analyses.filter(function(item){return item.status==='risk'}).length,suggestions=smartSummaryState==='ready'?smartGapSuggestions(today):[];
+  var today=smartDay(0),todayAppointments=appts.filter(function(item){return appointmentDate(item)===today&&item.status!=='cancelled'}),gaps=smartFreeSlots(today),analyses=smartActionableAnalyses(false),suggestions=smartSummaryState==='ready'?smartGapSuggestions(today):[];
   var prefix=smartGreeting()+((currentUser&&currentUser.role!=='yonetici')?' '+currentUser.name.split(' ')[0]:'')+'. ';
   var count=prefix+'Bugün '+todayAppointments.length+' randevu'+(currentUser&&currentUser.role!=='yonetici'?'n var':' var')+'. ';
   var gap=gaps.length?gaps[0].employeeName+' için '+smartClock(gaps[0].start)+'–'+smartClock(gaps[0].end)+' arasında boşluk bulunuyor. ':'Bugün uygun boşluk görünmüyor. ';
   if(smartSummaryState!=='ready')return count+gap+smartSummaryNotice();
-  return count+gap+analyses.length+' müşterinin gelme zamanı geldi veya geçti. '+risk+' müşteri kaybedilme riski taşıyor. Boşluğu doldurabilecek '+suggestions.reduce(function(sum,item){return sum+item.candidates.length},0)+' müşteri bulundu.';
+  return count+gap+analyses.length+' müşterinin tıraş zamanı geldi veya geçti. Boşluğu doldurabilecek '+suggestions.reduce(function(sum,item){return sum+item.candidates.length},0)+' müşteri bulundu.';
 }
 function renderSmartDailyPanels(){
   var target=document.getElementById('calendarContent');if(!target||!currentUser||teamCalendarMode==='month'||selectedTeamDate()!==smartDay(0))return;
@@ -302,8 +300,8 @@ function installSmartPages(){
 function renderSmartAnalysisPage(){
   var holder=document.getElementById('smartAnalysisContent');if(!holder||!currentUser)return;
   if(smartSummaryState!=='ready'){holder.innerHTML='<div class="empty">'+safe(smartSummaryNotice())+'</div>';return}
-  var analyses=smartAnalyses(),groups=['risk','overdue','due','approaching','insufficient'];
-  holder.innerHTML='<div class="smart-analysis-intro"><strong>'+analyses.length+' müşteri analiz edildi</strong><small>Geçmişler yalnızca benzersiz customer_id üzerinden hesaplanır. En az 3 farklı ziyaret olmadan tahmin yapılmaz.</small></div>'+groups.map(function(status){var items=analyses.filter(function(item){return item.status===status});return '<section class="smart-analysis-group"><div class="section"><h2>'+safe(SMART_STATUS[status].label)+'</h2><span class="role">'+items.length+'</span></div>'+(smartAttentionCards(items,100)||'<div class="empty">Bu durumda müşteri yok.</div>')+'</section>'}).join('');
+  var analyses=smartActionableAnalyses(false),groups=['overdue','due'];
+  holder.innerHTML='<div class="smart-analysis-intro"><strong>'+analyses.length+' müşterinin tıraş zamanı geldi veya geçti</strong><small>En az 3 farklı ziyaretin ortalaması kullanılır. Randevusu planlanmış müşteriler listelenmez.</small></div>'+groups.map(function(status){var items=analyses.filter(function(item){return item.status===status});return '<section class="smart-analysis-group"><div class="section"><h2>'+safe(SMART_STATUS[status].label)+'</h2><span class="role">'+items.length+'</span></div>'+(smartAttentionCards(items,100)||'<div class="empty">Bu durumda müşteri yok.</div>')+'</section>'}).join('');
 }
 
 renderCustomerReturnAlerts=function(){

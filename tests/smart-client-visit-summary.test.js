@@ -43,12 +43,12 @@ const visit = (id, count, last, average) => ({
   assert.equal(ctx.smartAnalysisForClient(clients[0]).status, 'regular', 'Kenan’s completed visit today clears overdue');
   assert.equal(ctx.smartAnalysisForClient(clients[0]).elapsed, 0);
   assert.equal(ctx.smartAnalysisForClient(clients[1]).status, 'regular');
-  assert.equal(ctx.smartAnalysisForClient(clients[2]).status, 'risk', 'Same names remain separate by client ID');
-  assert.equal(ctx.smartAnalysisForClient(clients[3]).status, 'risk', 'Truly overdue client stays flagged');
+  assert.equal(ctx.smartAnalysisForClient(clients[2]).status, 'overdue', 'Same names remain separate by client ID');
+  assert.equal(ctx.smartAnalysisForClient(clients[3]).status, 'overdue', 'Long-overdue clients remain in the due-for-haircut list');
   assert.equal(ctx.smartActionableAnalyses(false).some(item => item.client.id === 'kenan'), false);
   const futureAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
   ctx.appts = [{ clientId: 'same-2', date: futureAt.toISOString().slice(0, 10), time: '10:00', scheduledAt: futureAt.toISOString(), status: 'confirmed' }];
-  assert.equal(ctx.smartAnalysisForClient(clients[2]).status, 'risk', 'Prediction remains visible');
+  assert.equal(ctx.smartAnalysisForClient(clients[2]).status, 'overdue', 'Prediction remains visible');
   assert.equal(ctx.smartActionableAnalyses(false).some(item => item.client.id === 'same-2'), false, 'Future booking suppresses follow-up action');
   ctx.appts = [
     { clientId: 'kenan', date: '2026-10-19', time: '10:00', status: 'confirmed' },
