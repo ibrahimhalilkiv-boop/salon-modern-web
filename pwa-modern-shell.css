@@ -30,8 +30,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #app .phase2-assistant h2,#app .phase2-assistant small{color:#fff}
 #app .phase2-assistant .save,#app .phase2-money button,#app .fab,#app .save{background:#1d1c1a;color:#fff;border-radius:9px;box-shadow:none}
 #app .phase2-money{background:#fff;border-color:var(--line)}
-#app .phase2-actions button{background:#fff;border:1px solid var(--line);color:var(--ink);border-radius:9px;min-height:68px}
-#app .phase2-actions button.phase2-calendar-shortcut{background:#292826!important;color:#fff}
 #app .calendar-tabs{background:#eae6df;border-radius:9px;padding:3px}
 #app .calendar-tabs button.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0001}
 #app .team-calendar,#app .calendar-day{background:#fff}
@@ -87,13 +85,11 @@ body.salon-shell-active #drawerLayer .drawer-separator{display:none!important}
   body.salon-shell-active #drawerLayer .drawer-close{display:none}
   #app .phase2-home-top .menu-button,#app #calendar .menu-button{display:none!important}
   #app .phase2-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
-  #app .phase2-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media (max-width:520px){
   #app .phase2-home{padding:20px 16px calc(24px + env(safe-area-inset-bottom))}
   #app .content{padding:21px 16px calc(24px + env(safe-area-inset-bottom))}
   #app .phase2-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #app .phase2-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
   #app .phase2-card{padding:17px}
   #app .page-title{margin-top:5px}
   .salon-shell-actions button{max-width:70px;line-height:1.1}

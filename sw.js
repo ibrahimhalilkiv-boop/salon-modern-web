@@ -1,4 +1,4 @@
-const CACHE_NAME = 'salon-modern-shell-pwa-v252';
+const CACHE_NAME = 'salon-modern-shell-pwa-v253';
 const PUSH_RECEIPT_CACHE = 'salon-modern-push-receipts-v1';
 const shownNotifications = new Set();
 let notificationDisplayQueue = Promise.resolve();
@@ -17,7 +17,7 @@ const APP_SHELL = [
   './brand-logo-horizontal-light.svg',
   './brand-logo-horizontal-dark.svg',
   './landing-modern.css?v=1',
-  './pwa-modern-shell.css?v=7',
+  './pwa-modern-shell.css?v=8',
   './pwa-modern-shell.js?v=5',
   './salon-management-2.5.0.css?v=3',
   './salon-management-2.5.0.js?v=13',
@@ -30,7 +30,7 @@ const APP_SHELL = [
   './smart-customer-analysis-1.7.0.js?v=210',
   './customer-online-blacklist-2.4.8.js?v=3',
   './salon-return-daily.js?v=205',
-  './salon-phase2-1.8.0.js?v=188',
+  './salon-phase2-1.8.0.js?v=189',
   './salon-finance-2.3.0.js?v=107',
   './appointment-list-management-2.4.4.js?v=184',
   './appointment-list-management.css?v=1',

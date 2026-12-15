@@ -33,5 +33,5 @@ assert.doesNotMatch(code,/performanceStart|performanceEnd/);
 assert.match(code,/response\.data\.employees\.some/);
 assert.match(main,/staff-performance-20261031\.js\?v=5/);
 assert.match(cache,/staff-performance-20261031\.js\?v=5/);
-assert.match(cache,/salon-modern-shell-pwa-v252/);
+assert.match(cache,/salon-modern-shell-pwa-v253/);
 console.log('PASS monthly performance: selection, current-month clipping, February/leap year, year rollover, future-date protection, employee scope, deployment versions');

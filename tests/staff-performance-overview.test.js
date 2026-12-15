@@ -28,11 +28,11 @@ assert.match(phase,/drawerEmployeePerformance'\)\?\.classList\.remove\('hidden',
 assert.match(scoped,/button\.classList\.remove\('manager-menu','hidden'\)/);
 assert.match(scoped,/showPage\('employeePerformance'\)/);
 assert.doesNotMatch(scoped,/else open\(\)/,'the drawer opens the shared overview for both roles');
-assert.match(html,/salon-phase2-1\.8\.0\.js\?v=188/);
+assert.match(html,/salon-phase2-1\.8\.0\.js\?v=189/);
 assert.match(html,/staff-performance-20261031\.js\?v=5/);
-assert.match(sw,/salon-modern-shell-pwa-v252/);
+assert.match(sw,/salon-modern-shell-pwa-v253/);
 assert.match(sw,/staff-performance-20261031\.js\?v=5/);
-assert.match(sw,/salon-phase2-1\.8\.0\.js\?v=188/);
+assert.match(sw,/salon-phase2-1\.8\.0\.js\?v=189/);
 
 const start=phase.indexOf('var phase2PerformanceRequest=0;');
 const end=phase.indexOf('function phase2AuditText(',start);
