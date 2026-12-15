@@ -33,15 +33,20 @@
     } catch (_) {}
   }
 
+  function authStorage() {
+    return localStorage.getItem('salonModernRememberSessionV1') === 'false' ? sessionStorage : localStorage;
+  }
+
   function storedAuthSnapshot() {
     var snapshot = { keyCount: 0, hasStoredSession: false, hasAccessToken: false, hasRefreshToken: false };
     try {
-      Object.keys(localStorage).filter(function (key) {
+      var storage = authStorage();
+      Object.keys(storage).filter(function (key) {
         return /^sb-.*-auth-token$/i.test(key);
       }).forEach(function (key) {
         snapshot.keyCount++;
         try {
-          var parsed = JSON.parse(localStorage.getItem(key) || 'null');
+          var parsed = JSON.parse(storage.getItem(key) || 'null');
           var session = parsed && (parsed.currentSession || parsed.session || parsed);
           snapshot.hasAccessToken = snapshot.hasAccessToken || Boolean(session && session.access_token);
           snapshot.hasRefreshToken = snapshot.hasRefreshToken || Boolean(session && session.refresh_token);
@@ -54,9 +59,10 @@
 
   function readStoredSession() {
     try {
-      var keys = Object.keys(localStorage).filter(function (key) { return /^sb-.*-auth-token$/i.test(key); });
+      var storage = authStorage();
+      var keys = Object.keys(storage).filter(function (key) { return /^sb-.*-auth-token$/i.test(key); });
       for (var index = 0; index < keys.length; index++) {
-        var parsed = JSON.parse(localStorage.getItem(keys[index]) || 'null');
+        var parsed = JSON.parse(storage.getItem(keys[index]) || 'null');
         var session = parsed && (parsed.currentSession || parsed.session || parsed);
         if (session && session.access_token && session.refresh_token) return session;
       }

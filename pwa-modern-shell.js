@@ -20,10 +20,6 @@
     managementReports: 'Raporlar', managementNotifications: 'Bildirimler'
   };
 
-  function isManager() {
-    return typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'yonetici';
-  }
-
   function isStandalone() {
     return window.matchMedia('(display-mode: standalone)').matches || !!navigator.standalone;
   }
@@ -65,55 +61,8 @@
     if (typeof toggleDrawer === 'function') toggleDrawer();
   });
 
-  var bottom = document.createElement('nav');
-  bottom.className = 'salon-shell-bottom';
-  bottom.setAttribute('aria-label', 'Ana gezinme');
-  app.appendChild(bottom);
-
   var installButton = bar.querySelector('.salon-shell-install');
   var connection = bar.querySelector('.salon-shell-connection');
-  var navManager = [
-    ['employeePerformance', 'Çalışan Performansı', '▥'], ['calendar', 'Takvim', '▤'],
-    ['finance', 'Kasa', '₺'], ['customers', 'Müşteriler', '♙']
-  ];
-  var navStaff = [
-    ['staffPerformance', 'Çalışan Performansı', '▥'], ['calendar', 'Takvim', '▤'],
-    ['salonAssistant', 'MORİ', '✦'], ['admin', 'Hesabım', '♙']
-  ];
-
-  function navigate(id) {
-    if (id === 'staffPerformance' && typeof window.openSalonStaffPerformance === 'function') {
-      window.openSalonStaffPerformance();
-    } else if (typeof window.showPage === 'function') window.showPage(id);
-    refresh();
-  }
-
-  function renderBottom() {
-    var entries = isManager() ? navManager : navStaff;
-    var signature = isManager() ? 'manager' : 'staff';
-    if (bottom.dataset.role !== signature) {
-      bottom.replaceChildren();
-      entries.forEach(function (entry) {
-        var button = document.createElement('button');
-        button.type = 'button';
-        button.dataset.target = entry[0];
-        button.innerHTML = '<span class="salon-nav-icon" aria-hidden="true"></span><span></span>';
-        button.querySelector('.salon-nav-icon').textContent = entry[2];
-        button.querySelector('span:last-child').textContent = entry[1];
-        button.addEventListener('click', function () { navigate(entry[0]); });
-        bottom.appendChild(button);
-      });
-      bottom.dataset.role = signature;
-    }
-    var active = currentPage();
-    bottom.querySelectorAll('button').forEach(function (button) {
-      var selected = button.dataset.target === active || (active === 'managedAppointments' && button.dataset.target === 'calendar');
-      button.classList.toggle('is-active', selected);
-      if (selected) button.setAttribute('aria-current', 'page');
-      else button.removeAttribute('aria-current');
-    });
-  }
-
   function refresh() {
     var active = !app.classList.contains('hidden');
     document.body.classList.toggle('salon-shell-active', active);
@@ -125,7 +74,6 @@
       var match = button.getAttribute('onclick')?.match(/drawerPage\('([^']+)'\)/);
       button.classList.toggle('salon-active', !!match && match[1] === page);
     });
-    renderBottom();
   }
 
   function updateConnection() {

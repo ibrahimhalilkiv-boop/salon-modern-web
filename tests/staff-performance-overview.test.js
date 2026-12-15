@@ -27,12 +27,12 @@ assert.match(phase,/openSalonStaffPerformance\(\)/);
 assert.match(phase,/drawerEmployeePerformance'\)\?\.classList\.remove\('hidden','manager-menu'\)/);
 assert.match(scoped,/button\.classList\.remove\('manager-menu','hidden'\)/);
 assert.match(scoped,/showPage\('employeePerformance'\)/);
-assert.match(scoped,/else open\(\)/);
-assert.match(html,/salon-phase2-1\.8\.0\.js\?v=183/);
-assert.match(html,/staff-performance-20261031\.js\?v=4/);
-assert.match(sw,/salon-modern-shell-pwa-v192/);
-assert.match(sw,/staff-performance-20261031\.js\?v=4/);
-assert.match(sw,/salon-phase2-1\.8\.0\.js\?v=183/);
+assert.doesNotMatch(scoped,/else open\(\)/,'the drawer opens the shared overview for both roles');
+assert.match(html,/salon-phase2-1\.8\.0\.js\?v=188/);
+assert.match(html,/staff-performance-20261031\.js\?v=5/);
+assert.match(sw,/salon-modern-shell-pwa-v252/);
+assert.match(sw,/staff-performance-20261031\.js\?v=5/);
+assert.match(sw,/salon-phase2-1\.8\.0\.js\?v=188/);
 
 const start=phase.indexOf('var phase2PerformanceRequest=0;');
 const end=phase.indexOf('function phase2AuditText(',start);
@@ -40,7 +40,7 @@ assert.ok(start>=0 && end>start,'The server-backed overview renderer must exist'
 const node={innerHTML:''};
 const mock={
   document:{getElementById:id=>id==='employeePerformanceContent'?node:null},
-  phase2IsManager:()=>true,
+  phase2IsManager:()=>mock.currentUser.role==='yonetici',
   currentUser:{id:'manager-1',role:'yonetici'},
   remoteProfiles:[],
   phase2PerformanceOrder:()=>10,
@@ -75,6 +75,32 @@ vm.runInNewContext(phase.slice(start,end),mock);
   assert.match(output,/126\.150<\/strong><span>Aylık gerçekleşen ciro/);
   assert.match(output,/Ay seçerek ayrıntılı raporu aç/);
   assert.doesNotMatch(output,/Henüz tamamlanmamış/);
+
+  mock.currentUser={id:'worker-1',role:'personel'};
+  mock.salonDb.rpc=()=>Promise.resolve({data:{
+    is_manager:false,month:'2026-10',employees:[{
+      id:'worker-1',name:'Talip Köse',role:'employee',
+      today_count:3,week_count:8,month_count:21,lifetime_count:70,
+      today_amount:450,week_amount:1200,month_amount:3200,
+      customers_lifetime:30,repeat_pct:35,occupancy_pct:24,
+      busiest_hour_month:'14:00'
+    }]
+  }});
+  await mock.phase2RenderEmployeePerformance();
+  assert.match(node.innerHTML,/Talip Köse/);
+  assert.match(node.innerHTML,/3<\/strong><span>Bugün tamamlanan/);
+  assert.match(node.innerHTML,/8<\/strong><span>Bu hafta tamamlanan/);
+  assert.match(node.innerHTML,/21<\/strong><span>Bu ay tamamlanan/);
+  assert.match(node.innerHTML,/Aylık prim/);
+  assert.doesNotMatch(node.innerHTML,/Halil Kıv/);
+
+  mock.salonDb.rpc=()=>Promise.resolve({data:{
+    is_manager:false,month:'2026-10',employees:[{id:'another-worker',name:'Başka çalışan'}]
+  }});
+  await mock.phase2RenderEmployeePerformance();
+  assert.match(node.innerHTML,/erişim denetimi başarısız/i,'foreign employee rows are rejected');
+
+  mock.currentUser={id:'manager-1',role:'yonetici'};
 
   mock.salonDb.rpc=()=>Promise.resolve({error:{message:'BACKEND ERROR'}});
   await mock.phase2RenderEmployeePerformance();

@@ -295,8 +295,8 @@ function installSmartPages(){
   var app=document.getElementById('app'),nav=app&&app.querySelector('.nav'),analysis=document.getElementById('smartAnalysis');
   if(!analysis){analysis=document.createElement('section');analysis.id='smartAnalysis';analysis.className='page';analysis.innerHTML='<div class="content"><button class="back" onclick="showPage(\'calendar\')">‹ Takvim</button><h1 class="page-title">Akıllı Müşteri Analizi</h1><div id="smartAnalysisContent"></div></div>';if(nav)app.insertBefore(analysis,nav);else app.appendChild(analysis)}
   var drawer=document.querySelector('#drawerLayer .drawer'),stats=document.querySelector("[onclick=\"drawerPage('statistics')\"]");
-  if(drawer&&stats&&!document.getElementById('drawerSmartAnalysis')){var button=document.createElement('button');button.type='button';button.id='drawerSmartAnalysis';button.className='menu-item';button.textContent='◉   Akıllı Müşteri Analizi';stats.insertAdjacentElement('afterend',button)}
-  var analysisButton=document.getElementById('drawerSmartAnalysis');if(analysisButton)analysisButton.onclick=function(){closeDrawer();if(currentUser?.role==='yonetici'&&currentUser?.username==='halil.kiv'&&window.SalonReturnDaily?.open)window.SalonReturnDaily.open();else showPage('smartAnalysis')};
+  if(drawer&&stats&&!document.getElementById('drawerSmartAnalysis')){var button=document.createElement('button');button.type='button';button.id='drawerSmartAnalysis';button.className='menu-item manager-menu';button.textContent='◉   Akıllı Müşteri Analizi';stats.insertAdjacentElement('afterend',button)}
+  var analysisButton=document.getElementById('drawerSmartAnalysis');if(analysisButton){analysisButton.classList.toggle('hidden',currentUser?.role!=='yonetici');analysisButton.onclick=function(){closeDrawer();if(currentUser?.role==='yonetici'&&currentUser?.username==='halil.kiv'&&window.SalonReturnDaily?.open)window.SalonReturnDaily.open();else showPage('smartAnalysis')}};
   document.getElementById('drawerSalonAssistant')?.remove();
 }
 function renderSmartAnalysisPage(){
@@ -323,7 +323,7 @@ window.addEventListener('focus',smartRefreshOnResume);
 document.addEventListener('visibilitychange',smartRefreshOnResume);
 window.SalonSmartAnalysis={refresh:smartRefreshSummaries,invalidate:function(){smartSummaryState='loading';renderSmartAnalysisPage();renderSmartDailyPanels()},state:function(){return smartSummaryState}};
 var previousSimplifySmart=simplifyNavigation;
-simplifyNavigation=function(){previousSimplifySmart();installSmartPages();document.getElementById('drawerSmartAnalysis')?.classList.remove('hidden');document.getElementById('drawerSalonAssistant')?.remove()};
+simplifyNavigation=function(){previousSimplifySmart();installSmartPages();document.getElementById('drawerSalonAssistant')?.remove()};
 
 var smartStyle=document.createElement('style');
 smartStyle.textContent='\

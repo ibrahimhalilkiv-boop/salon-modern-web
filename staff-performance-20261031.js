@@ -66,14 +66,13 @@ function install(){
       if(stats)stats.insertAdjacentElement('afterend',button);
       else drawer.appendChild(button);
     }
-    // Employees see only their own secure monthly report.
-    // Managers keep the full-team overview and its monthly-details link.
+    // Both roles open the same overview. The server limits employees to their own row.
     button.classList.remove('manager-menu','hidden');
     button.onclick=function(){
-      if(manager() && typeof window.showPage==='function'){
+      if(typeof window.showPage==='function'){
         if(typeof window.closeDrawer==='function')window.closeDrawer();
         window.showPage('employeePerformance');
-      }else open();
+      }
     };
   }
   if(document.getElementById('staffPerformance'))return;
@@ -81,7 +80,7 @@ function install(){
   page.id='staffPerformance';
   page.className='page';
   page.innerHTML='<div class="content"><button type="button" class="back" id="staffPerformanceBack">‹ Ana sayfa</button>'+
-    '<h1 class="page-title">Çalışan Performansı</h1>'+
+    '<h1 class="page-title">Aylık performans ayrıntısı</h1>'+
     '<p class="hint">Yalnızca tamamlanmış randevular hesaplanır. İptal edilen, gelmeyen ve henüz gerçekleşmemiş randevular dahil edilmez.</p>'+
     '<div class="finance230-card"><label class="field">Performans ayı<input id="performanceMonth" type="month" aria-label="Performans ayını seçin"></label>'+
     '<div class="row"><button type="button" class="back" id="performancePrevMonth">‹ Önceki ay</button>'+

@@ -163,9 +163,14 @@ function phase2AddDrawerButton(id,label,target,afterId,managerOnly){
 }
 function phase2InstallShell(){
   phase2InstallPage('recoveryCenter','Kayıp / Geciken Müşteri Merkezi',true);
-  phase2InstallPage('employeePerformance','Çalışan Performansı',true);
+  phase2InstallPage('employeePerformance','Çalışan Performansı',false);
   phase2AddDrawerButton('drawerRecoveryCenter','↻   Müşteri Geri Kazanım','recoveryCenter','drawerSmartAnalysis',true);
   phase2AddDrawerButton('drawerEmployeePerformance','▥   Çalışan Performansı','employeePerformance','drawerRecoveryCenter',false);
+  var performanceTitle=phase2IsManager()?'Çalışan Performansı':'Performansım';
+  var performanceHeading=document.querySelector('#employeePerformance .page-title');
+  if(performanceHeading)performanceHeading.textContent=performanceTitle;
+  var performanceMenu=document.getElementById('drawerEmployeePerformance');
+  if(performanceMenu)performanceMenu.textContent='▥   '+performanceTitle;
   document.getElementById('drawerAuditHistory')?.remove();
 }
 
@@ -210,12 +215,8 @@ function phase2WeekEnd(start){
 var phase2PerformanceRequest=0;
 async function phase2RenderEmployeePerformance(){
   var holder=document.getElementById('employeePerformanceContent');
-  if(!holder)return;
-  if(!phase2IsManager()){
-    holder.innerHTML='<div class="empty">Bu bölüm yalnızca yöneticilere açıktır.</div>';
-    return;
-  }
-  var request=++phase2PerformanceRequest,actor=String(currentUser.id);
+  if(!holder||!currentUser)return;
+  var request=++phase2PerformanceRequest,actor=String(currentUser.id),isManager=phase2IsManager();
   holder.innerHTML='<div class="empty">Çalışan performansı hesaplanıyor…</div>';
   try{
     // Complete server-side report, independent of calendar paging and old appts cache.
@@ -223,8 +224,10 @@ async function phase2RenderEmployeePerformance(){
     if(request!==phase2PerformanceRequest || !currentUser || String(currentUser.id)!==actor)return;
     if(response.error)throw response.error;
     var report=response.data;
-    if(!report || report.is_manager!==true || !Array.isArray(report.employees))
+    if(!report || report.is_manager!==isManager || !Array.isArray(report.employees))
       throw new Error('Yetkili çalışan performansı verisi alınamadı.');
+    if(!isManager && (report.employees.length!==1 || String(report.employees[0].id)!==actor))
+      throw new Error('Performans erişim denetimi başarısız.');
     var label=new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric',timeZone:'UTC'})
       .format(new Date(report.month+'-01T12:00:00Z'));
     label=label.charAt(0).toLocaleUpperCase('tr-TR')+label.slice(1);
@@ -362,7 +365,7 @@ function phase2ActivateHome(){
 showPage=function(id){
   phase2InstallShell();
   if(id==='home'){phase2ActivateHome();return}
-  if(currentUser&&!phase2IsManager()&&['recoveryCenter','employeePerformance','auditHistory'].includes(id)){phase2ActivateHome();return}
+  if(currentUser&&!phase2IsManager()&&['recoveryCenter','auditHistory'].includes(id)){phase2ActivateHome();return}
   phase2PreviousShowPage(id);
   if(id==='calendar')document.querySelectorAll('#calendarContent .smart-daily-block').forEach(function(node){node.remove()});
   if(id==='recoveryCenter')phase2RenderRecovery();
