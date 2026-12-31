@@ -392,7 +392,7 @@
   function formIsBusy() {
     var active = document.activeElement;
     if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) && String(active.value || '').trim()) return true;
-    return !!document.querySelector('.modal:not(.hidden), dialog[open], form[data-dirty="true"]');
+    return !!document.querySelector('.modal.show, dialog[open], form[data-dirty="true"]');
   }
 
   function showUpdate(registration) {
@@ -403,42 +403,51 @@
     banner.id = 'pwaUpdateBanner';
     banner.style.cssText = 'position:fixed;left:12px;right:12px;bottom:18px;z-index:100000;padding:12px 14px;background:#12352f;color:#fff;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 28px #0004';
     banner.innerHTML = '<span>Yeni sürüm hazır.</span><button type="button" style="min-height:42px;padding:8px 16px;border:0;border-radius:10px;font-weight:700">Güncelle</button>';
-      banner.querySelector('button').addEventListener('click', function () {
-        if (registration.waiting !== waitingWorker || waitingWorker.state === 'activated' || waitingWorker.state === 'redundant') {
-          banner.remove();
-          updateRequested = false;
-          return;
-        }
+    var button = banner.querySelector('button');
+    var fallback;
+    function dismiss() {
+      clearTimeout(fallback);
+      waitingWorker.removeEventListener('statechange', onWorkerStateChange);
+      navigator.serviceWorker.removeEventListener('controllerchange', dismiss);
+      banner.remove();
+    }
+    function onWorkerStateChange() {
+      if (waitingWorker.state !== 'activated' && waitingWorker.state !== 'redundant') return;
+      if (waitingWorker.state === 'redundant') updateRequested = false;
+      dismiss();
+    }
+    function applyUpdate() {
+      if (button.disabled) return;
+      if (registration.waiting !== waitingWorker || waitingWorker.state === 'activated' || waitingWorker.state === 'redundant') {
+        dismiss();
+        return;
+      }
       if (formIsBusy() && !window.confirm('Açık formdaki değişiklikler kaybolabilir. Yine de güncellensin mi?')) return;
-      var button=banner.querySelector('button');
       updateRequested = true;
-      if(button){button.disabled=true;button.textContent='Güncelleniyor…'}
-      var fallback=setTimeout(function(){
-        if (registration.waiting !== waitingWorker || waitingWorker.state === 'activated' || waitingWorker.state === 'redundant') {
-          banner.remove();
-          updateRequested=false;
-          return;
+      button.disabled = true;
+      button.textContent = 'Güncelleniyor…';
+      fallback = setTimeout(function () {
+        dismiss();
+        if (waitingWorker.state === 'installed') {
+          updateRequested = false;
+          window.showAppToast?.('Güncelleme bekliyor', 'Uygulamayı yeniden açtığınızda tekrar denenecek.');
         }
-        if(button){button.disabled=false;button.textContent='Güncelle'}
-        banner.querySelector('span').textContent='Güncelleme hazır. Sayfayı yenileyin.';
-      },8000);
-      var onControllerChange=function(){
-        clearTimeout(fallback);
-        navigator.serviceWorker.removeEventListener('controllerchange',onControllerChange);
-      };
-      navigator.serviceWorker.addEventListener('controllerchange',onControllerChange);
-      waitingWorker.addEventListener?.('statechange',function(){
-        if (waitingWorker.state !== 'activated' && waitingWorker.state !== 'redundant') return;
-        clearTimeout(fallback);
-        banner.remove();
-        if (waitingWorker.state === 'redundant') updateRequested=false;
-      });
+      }, 8000);
+      try {
         waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-    });
+      } catch (error) {
+        dismiss();
+        updateRequested = false;
+        window.showAppToast?.('Güncelleme başlatılamadı', 'Uygulamayı yeniden açtığınızda tekrar denenecek.');
+      }
+    }
+    button.addEventListener('click', applyUpdate);
+    waitingWorker.addEventListener('statechange', onWorkerStateChange);
+    navigator.serviceWorker.addEventListener('controllerchange', dismiss);
     document.body.appendChild(banner);
     // Apply a ready release on idle screens so an open PWA does not remain on old code.
     // Keep the button for forms and dialogs that may contain unsaved work.
-    if (!formIsBusy()) banner.querySelector('button').click();
+    if (!formIsBusy()) applyUpdate();
   }
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
