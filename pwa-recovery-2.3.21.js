@@ -56,6 +56,7 @@
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', function (event) {
       if (!event.data || event.data.type !== 'SALON_SHELL_UPDATED') return;
+      if (window.salonUpdateFormBusy?.()) return;
       var cacheVersion = String(event.data.cache || 'unknown');
       var reloadKey = 'salonShellReloaded:' + cacheVersion;
       if (sessionStorage.getItem(reloadKey) === '1') return;
