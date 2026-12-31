@@ -67,6 +67,13 @@ const insert=async(id,minutes,creator=manager)=>{
   await db.query(`insert into appointments(id,client_name,service_id,service_name,employee_id,created_by,scheduled_at,scheduled_end,status)
     values($1,'Fixture',$2,'Service',$3,$4,now()+make_interval(mins=>$5),now()+make_interval(mins=>$5+30),'confirmed')`,[uuid(id),service,employee,creator,minutes]);
 };
+await insert(9,180);
+await db.query("insert into notifications(recipient_id,appointment_id,kind,title,body,reminder_for,push_attempts,last_push_error) values($1,$2,'appointment_reminder','R','R',(select scheduled_at from appointments where id=$2),1,'no device')",[manager,uuid(9)]);
+await db.query(fs.readFileSync('supabase/migrations/20261231051442_route_reminders_to_assignee.sql','utf8'));
+const corrected=(await db.query("select recipient_id,push_attempts,last_push_error from notifications where appointment_id=$1 and kind='appointment_reminder'",[uuid(9)])).rows[0];
+assert.equal(corrected.recipient_id,employee,'Undelivered future creator reminder moves to the assignee');
+assert.equal(corrected.push_attempts,0,'Corrected reminder is eligible for the existing retry path');
+assert.equal(corrected.last_push_error,null);
 await insert(10,60);
 await insert(11,59);
 let rows=(await db.query('select id,reminder_eligible,round(extract(epoch from (scheduled_at-reminder_target_at))/60) lead from appointments order by id')).rows;
@@ -76,12 +83,15 @@ assert.equal(rows.find(r=>r.id===uuid(11)).reminder_eligible,false,'Less than 60
 
 await insert(12,150);await db.query("update appointments set reminder_eligible=true,reminder_target_at=now()-interval '20 minutes' where id=$1",[uuid(12)]);
 await insert(13,150);await db.query("update appointments set reminder_eligible=true,reminder_target_at=now()-interval '31 minutes' where id=$1",[uuid(13)]);
+await insert(14,150,null);await db.query("update appointments set reminder_eligible=true,reminder_target_at=now()-interval '20 minutes' where id=$1",[uuid(14)]);
+await db.query('insert into online_booking_requests(appointment_id) values($1)',[uuid(14)]);
 const enqueue=async()=>Number((await db.query('select private.enqueue_due_appointment_reminders() n')).rows[0].n);
-assert.equal(await enqueue(),2,'Exact target and 20-minute catch-up are queued');
+assert.equal(await enqueue(),3,'Manual and online bookings at the target or inside catch-up are queued');
 assert.equal(await enqueue(),0,'Repeated cron does not duplicate');
-let noteIds=(await db.query('select appointment_id from notifications where kind=\'appointment_reminder\' order by appointment_id')).rows.map(r=>r.appointment_id);
-assert.deepEqual(noteIds,[uuid(10),uuid(12)]);
-assert(!noteIds.includes(uuid(11)));assert(!noteIds.includes(uuid(13)));
+let noteIds=(await db.query("select appointment_id,recipient_id from notifications where kind='appointment_reminder' and appointment_id<>$1 order by appointment_id",[uuid(9)])).rows;
+assert.deepEqual(noteIds.map(r=>r.appointment_id),[uuid(10),uuid(12),uuid(14)]);
+assert(noteIds.every(r=>r.recipient_id===employee),'Creator identity does not affect the reminder recipient');
+assert(!noteIds.some(r=>r.appointment_id===uuid(11)));assert(!noteIds.some(r=>r.appointment_id===uuid(13)));
 
 await insert(20,180);
 const target20=(await db.query('select reminder_target_at from appointments where id=$1',[uuid(20)])).rows[0].reminder_target_at;

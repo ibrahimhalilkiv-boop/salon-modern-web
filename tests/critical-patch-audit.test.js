@@ -7,7 +7,7 @@ const management = fs.readFileSync('appointment-management-2.3.26.js', 'utf8');
 const deleteButton = fs.readFileSync('appointment-cancel-button-2.3.27.js', 'utf8');
 const debtWarning = fs.readFileSync('appointment-debt-warning-2.3.28.js', 'utf8');
 const actions = fs.readFileSync('appointment-form-actions-2.3.30.js', 'utf8');
-const pushMigration = fs.readFileSync('supabase/migrations/20260921121500_route_reminders_to_creator.sql', 'utf8');
+const pushMigration = fs.readFileSync('supabase/migrations/20261231051442_route_reminders_to_assignee.sql', 'utf8');
 const recovery = fs.readFileSync('pwa-recovery-2.3.21.js', 'utf8');
 
 const criticalScripts = [
@@ -43,7 +43,7 @@ assert.match(management, /Randevuyu iptal et/, 'Soft-cancel eylemi görünür ol
 assert.match(deleteButton, /Randevuyu iptal et/, 'Modal düğmesi soft-cancel davranışını göstermeli');
 assert.doesNotMatch(debtWarning, /subtree\s*:\s*true/, 'Borç uyarısı recursive observer kurmamalı');
 
-assert.match(pushMigration, /select a\.created_by,a\.id,'appointment_reminder'/, 'Bir saatlik hatırlatma randevuyu oluşturana gitmeli');
+assert.match(pushMigration, /select assignee\.id,a\.id,'appointment_reminder'/, 'Bir saatlik hatırlatma atanan çalışana gitmeli');
 assert.match(recovery, /reloadKey = 'salonShellReloaded:' \+ cacheVersion/, 'Her PWA sürümü kendine ait tek yenileme anahtarını kullanmalı');
 assert.doesNotMatch(recovery, /salonShellReloadedV16/, 'Sabit yenileme anahtarı sonraki sürümleri engellememeli');
 assert.match(pages[0], /pwa-recovery-2\.3\.21\.js\?v=\d+/, 'PWA kurtarma kodu sürümlü yüklenmeli');

@@ -86,6 +86,8 @@ Deno.serve(async (request: Request) => {
         ? "appointment_cancelled_or_missing"
         : !notification.reminder_for || Date.parse(notification.reminder_for) !== Date.parse(appointment.scheduled_at)
           ? "appointment_rescheduled"
+          : appointment.employee_id !== notification.recipient_id
+            ? "reminder_recipient_changed"
           : "";
       if (invalidReason) {
         await supabase.from("notifications").update({ last_push_error: invalidReason }).eq("id", notification.id);

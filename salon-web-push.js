@@ -24,14 +24,14 @@ async function catchUpReminders(){
   try{
     var since=new Date(Date.now()-6*60*60*1000).toISOString();
     // RLS and explicit ownership both apply. Do not use read_at as proof of display.
-    var result=await salonDb.from('notifications').select('id,recipient_id,appointment_id,kind,title,body,reminder_for,created_at,appointment:appointments(id,scheduled_at,status)').eq('recipient_id',userId).eq('kind','appointment_reminder').gte('created_at',since).order('created_at',{ascending:false}).limit(100);
+    var result=await salonDb.from('notifications').select('id,recipient_id,appointment_id,kind,title,body,reminder_for,created_at,appointment:appointments(id,scheduled_at,status,employee_id)').eq('recipient_id',userId).eq('kind','appointment_reminder').gte('created_at',since).order('created_at',{ascending:false}).limit(100);
     if(result.error)throw result.error;
     var registration=await navigator.serviceWorker.ready;
     if(!registration.active)return;
     for(var note of result.data||[]){
       if(!authReady()||currentUser.id!==userId)return;
       var item=note.appointment,starts=Date.parse(item?.scheduled_at);
-      if(note.recipient_id!==userId||note.kind!=='appointment_reminder'||!note.reminder_for||item?.status!=='confirmed'||!Number.isFinite(starts)||starts<=Date.now()||starts!==Date.parse(note.reminder_for))continue;
+      if(note.recipient_id!==userId||note.kind!=='appointment_reminder'||!note.reminder_for||item?.status!=='confirmed'||String(item.employee_id)!==String(userId)||!Number.isFinite(starts)||starts<=Date.now()||starts!==Date.parse(note.reminder_for))continue;
       var date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(starts));
       // Push and foreground fallback share one durable worker dedup identity.
       registration.active.postMessage({type:'SALON_REMINDER_FALLBACK',data:{notificationId:note.id,appointmentId:note.appointment_id,appointmentDate:date,reminderFor:note.reminder_for,createdAt:note.created_at,kind:'appointment_reminder',type:'appointment_reminder',title:note.title,body:note.body,tag:'salon-'+note.id}});

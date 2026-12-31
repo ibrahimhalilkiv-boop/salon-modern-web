@@ -12,13 +12,14 @@ assert.match(notifications, /grant execute on function public\.claim_web_push_su
 assert.match(delivery, /d\.status='sent'/, 'Başarılı Web Push notification kaydına yansıtılmalı');
 assert.match(delivery, /last_push_error/, 'Teslimat hatası notification kaydına yansıtılmalı');
 
-const creatorReminder = fs.readFileSync('supabase/migrations/20260921121500_route_reminders_to_creator.sql', 'utf8');
-assert.match(creatorReminder, /select a\.created_by,a\.id,'appointment_reminder'/, 'Bir saatlik hatırlatma randevuyu ekleyen kullanıcıya gitmeli');
-assert.match(creatorReminder, /a\.created_by is not null/, 'Sahipsiz randevu için hatırlatma oluşturulmamalı');
+const assignedReminder = fs.readFileSync('supabase/migrations/20261231051442_route_reminders_to_assignee.sql', 'utf8');
+assert.match(assignedReminder, /select assignee\.id,a\.id,'appointment_reminder'/, 'Bir saatlik hatırlatma atanan çalışana gitmeli');
+assert.match(assignedReminder, /assignee\.id=a\.employee_id and assignee\.active/, 'Yalnız aktif atanmış çalışan hatırlatma almalı');
 
 const pushDispatcher = fs.readFileSync('supabase/functions/send-assignment-push/index.ts', 'utf8');
 assert.match(pushDispatcher, /notification:\s*\{\s*title: notification\.title,\s*body: notification\.body,/, 'Hatırlatma başlığı ve içeriği FCM bildiriminde korunmalı');
 assert.match(pushDispatcher, /reminderDedupeKey = `appointment_reminder_/, 'Hatırlatma tekrar koruması korunmalı');
+assert.match(pushDispatcher, /appointment\.employee_id !== notification\.recipient_id/, 'Android gönderici eski yanlış alıcılı hatırlatmayı atlamalı');
 assert.doesNotMatch(pushDispatcher, /whatsapp_url|https:\/\/wa\.me\//, 'Çalışan push bildirimi WhatsApp adresi taşımamalı');
 
 console.log('PASS appointment assignment and reminder push backend');
