@@ -1,4 +1,4 @@
-const CACHE_NAME = 'salon-modern-shell-pwa-v257';
+const CACHE_NAME = 'salon-modern-shell-pwa-v258';
 const PUSH_RECEIPT_CACHE = 'salon-modern-push-receipts-v1';
 const shownNotifications = new Set();
 let notificationDisplayQueue = Promise.resolve();
