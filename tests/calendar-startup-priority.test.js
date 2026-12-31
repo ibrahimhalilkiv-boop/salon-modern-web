@@ -26,6 +26,7 @@ const dataFor = table => table === 'profiles' ? [{ id: 'manager', full_name: 'Ha
 const salonDb = { from(table) {
   const query = {
     select() { return this; }, order() { return this; }, lt() { return this; }, gt() { return this; },
+    eq() { return this; }, is() { return this; },
     then(resolve) { requests.push(table); return Promise.resolve({ data: dataFor(table), error: null }).then(resolve); }
   };
   return query;
