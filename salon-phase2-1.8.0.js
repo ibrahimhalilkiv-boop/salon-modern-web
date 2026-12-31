@@ -212,14 +212,54 @@ function phase2WeekEnd(start){
   return day.getFullYear()+'-'+String(day.getMonth()+1).padStart(2,'0')+'-'+String(day.getDate()).padStart(2,'0');
 }
 var phase2PerformanceRequest=0;
+var phase2SelectedDay='', phase2DayOwner='';
+function phase2DayOffset(day, delta){
+  var date=new Date(day+'T12:00:00Z');
+  date.setUTCDate(date.getUTCDate()+delta);
+  return date.toISOString().slice(0,10);
+}
+function phase2DayControls(holder,day,today){
+  var nav=document.getElementById('performanceDayNav');
+  if(!nav){
+    nav=document.createElement('div');
+    nav.id='performanceDayNav';
+    nav.style.cssText='display:flex;align-items:center;gap:6px;margin:12px 0';
+    nav.innerHTML='<button type="button" aria-label="Önceki gün">‹</button>'+
+      '<input type="date" aria-label="Performans tarihi" style="min-width:0;flex:1;height:44px;font-size:16px">'+
+      '<button type="button" aria-label="Sonraki gün">›</button><button type="button">Bugün</button>';
+    nav.querySelectorAll('button').forEach(function(button){
+      button.style.cssText='min-width:42px;height:44px;background:var(--green,#236d57);color:white;border:0;border-radius:10px;font-size:16px';
+    });
+    holder.before(nav);
+  }
+  var [prev,input,next,reset]=nav.children;
+  function select(value){
+    if(!value || value>today){input.value=day;return}
+    phase2SelectedDay=value===today?'':value;
+    phase2RenderEmployeePerformance();
+  }
+  input.max=today;
+  input.value=day;
+  input.onchange=function(){select(input.value)};
+  prev.onclick=function(){select(phase2DayOffset(day,-1))};
+  next.onclick=function(){select(phase2DayOffset(day,1))};
+  next.disabled=day>=today;
+  next.style.opacity=next.disabled?'0.4':'1';
+  reset.onclick=function(){phase2SelectedDay='';phase2RenderEmployeePerformance()};
+}
 async function phase2RenderEmployeePerformance(){
   var holder=document.getElementById('employeePerformanceContent');
   if(!holder||!currentUser)return;
   var request=++phase2PerformanceRequest,actor=String(currentUser.id),isManager=phase2IsManager();
+  var today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'}).format(new Date());
+  if(phase2DayOwner!==actor)phase2SelectedDay='';
+  phase2DayOwner=actor;
+  var day=phase2SelectedDay||today;
+  phase2DayControls(holder,day,today);
   holder.innerHTML='<div class="empty">Çalışan performansı hesaplanıyor…</div>';
   try{
     // Complete server-side report, independent of calendar paging and old appts cache.
-    var response=await salonDb.rpc('staff_performance_overview');
+    var response=await salonDb.rpc('staff_performance_overview',{p_day:day});
     if(request!==phase2PerformanceRequest || !currentUser || String(currentUser.id)!==actor)return;
     if(response.error)throw response.error;
     var report=response.data;
@@ -239,8 +279,8 @@ async function phase2RenderEmployeePerformance(){
     holder.innerHTML='<div class="notice"><strong>'+safe(label)+' tamamlanan randevular</strong>'+
       '<p>Günlük, haftalık, aylık ve tüm zamanların işlem sayıları farklı dönemleri gösterir. '+
       'Ciro ve prim yalnızca tamamlanmış, zamanı geçmiş randevular üzerinden hesaplanır. '+
-      'Doluluk: bu ay tamamlanan randevuların kayıtlı süresi / salonun ay içindeki açık saatleri.</p>'+
-      '<button type="button" class="back" onclick="openSalonStaffPerformance()">Ay seçerek ayrıntılı raporu aç</button></div>'+
+      'Doluluk: seçilen ayda tamamlanan randevuların kayıtlı süresi / salonun ay içindeki açık saatleri.</p>'+
+      '<button type="button" class="back" onclick="openSalonStaffPerformance(this.dataset.day)" data-day="'+safe(day)+'">Ay seçerek ayrıntılı raporu aç</button></div>'+
       rows.map(function(profile){
         var isEmployee=profile.role==='employee',amountLabel=isEmployee?'Prim toplamı':'Toplam tutar';
         var count=function(key){return Number(profile[key]||0).toLocaleString('tr-TR')};
@@ -251,13 +291,13 @@ async function phase2RenderEmployeePerformance(){
         var todayAmount=phase2Money(profile.today_amount),weekAmount=phase2Money(profile.week_amount);
         var monthAmount=phase2Money(profile.month_amount);
         var hourly=profile.busiest_hour_month?
-          'Bu ay en yoğun saat: '+safe(profile.busiest_hour_month):'Bu ay için yoğun saat verisi yok.';
+          'Seçilen ayda en yoğun saat: '+safe(profile.busiest_hour_month):'Seçilen ay için yoğun saat verisi yok.';
         return '<section class="phase2-card"><div class="phase2-section-title"><h2>'+
           safe(profile.name)+'</h2><span class="role">'+(isEmployee?'Çalışan':'Yönetici')+
           '</span></div><div class="phase2-metrics phase2-performance">'+
-          metric(count('today_count'),'Bugün tamamlanan',amountLabel+': '+todayAmount)+
-          metric(count('week_count'),'Bu hafta tamamlanan',amountLabel+': '+weekAmount)+
-          metric(count('month_count'),'Bu ay tamamlanan',label)+
+          metric(count('today_count'),day===today?'Bugün tamamlanan':'Seçilen gün tamamlanan',amountLabel+': '+todayAmount)+
+          metric(count('week_count'),day===today?'Bu hafta tamamlanan':'Seçilen hafta tamamlanan',amountLabel+': '+weekAmount)+
+          metric(count('month_count'),day===today?'Bu ay tamamlanan':'Seçilen ay tamamlanan',label)+
           metric(count('lifetime_count'),'Toplam tamamlanan','Tüm zamanlar')+
           metric(count('customers_lifetime'),'Müşteri','Tüm zamanlar, benzersiz')+
           metric(count('repeat_pct')+'%','Tekrar oranı','Tüm zamanlar')+

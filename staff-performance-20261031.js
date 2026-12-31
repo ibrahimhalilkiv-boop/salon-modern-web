@@ -105,14 +105,14 @@ function reset(){
   if(holder)holder.textContent='';
 }
 
-async function open(){
+async function open(day){
   if(!user())return;
   install();
   if(typeof window.closeDrawer==='function')window.closeDrawer();
   // This report reads its own secure RPC, not the paginated calendar history.
   document.querySelectorAll('#app .page').forEach(function(p){p.classList.remove('active')});
   document.getElementById('staffPerformance').classList.add('active');
-  document.getElementById('performanceMonth').value=currentDate().slice(0,7);
+  document.getElementById('performanceMonth').value=(typeof day==='string' && day ? day : currentDate()).slice(0,7);
   refreshMonthNavigation();
   window.scrollTo(0,0);
   reset();

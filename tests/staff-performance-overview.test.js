@@ -23,23 +23,23 @@ assert.match(phase,/Toplam tamamlanan/);
 assert.match(phase,/Tüm zamanlar/);
 assert.match(phase,/Aylık gerçekleşen ciro/);
 assert.match(phase,/ay içindeki açık saatleri/);
-assert.match(phase,/openSalonStaffPerformance\(\)/);
+assert.match(phase,/openSalonStaffPerformance\(this.dataset.day\)/);
 assert.match(phase,/drawerEmployeePerformance'\)\?\.classList\.remove\('hidden','manager-menu'\)/);
 assert.match(scoped,/button\.classList\.remove\('manager-menu','hidden'\)/);
 assert.match(scoped,/showPage\('employeePerformance'\)/);
 assert.doesNotMatch(scoped,/else open\(\)/,'the drawer opens the shared overview for both roles');
-assert.match(html,/salon-phase2-1\.8\.0\.js\?v=189/);
-assert.match(html,/staff-performance-20261031\.js\?v=5/);
-assert.match(sw,/salon-modern-shell-pwa-v253/);
-assert.match(sw,/staff-performance-20261031\.js\?v=5/);
-assert.match(sw,/salon-phase2-1\.8\.0\.js\?v=189/);
+assert.match(html,/salon-phase2-1\.8\.0\.js\?v=190/);
+assert.match(html,/staff-performance-20261031\.js\?v=6/);
+assert.match(sw,/salon-modern-shell-pwa-v257/);
+assert.match(sw,/staff-performance-20261031\.js\?v=6/);
+assert.match(sw,/salon-phase2-1\.8\.0\.js\?v=190/);
 
 const start=phase.indexOf('var phase2PerformanceRequest=0;');
 const end=phase.indexOf('function phase2AuditText(',start);
 assert.ok(start>=0 && end>start,'The server-backed overview renderer must exist');
 const node={innerHTML:''};
 const mock={
-  document:{getElementById:id=>id==='employeePerformanceContent'?node:null},
+  document:{getElementById:id=>id==='employeePerformanceContent'?node:{children:[{},{},{style:{}},{}]}},
   phase2IsManager:()=>mock.currentUser.role==='yonetici',
   currentUser:{id:'manager-1',role:'yonetici'},
   remoteProfiles:[],
